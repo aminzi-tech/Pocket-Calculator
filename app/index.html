@@ -1,0 +1,1309 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Pocket Calculator</title>
+<style>
+@font-face{font-family:"DSEG7";src:url(fonts/DSEG7Classic-Regular.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Plex";font-weight:400;src:url(fonts/IBMPlexSans-Regular-Latin1.woff2) format("woff2")}
+@font-face{font-family:"Plex";font-weight:600;src:url(fonts/IBMPlexSans-SemiBold-Latin1.woff2) format("woff2")}
+@font-face{font-family:"PlexAr";font-weight:400;src:url(fonts/IBMPlexSansArabic-Regular.woff2) format("woff2")}
+@font-face{font-family:"PlexAr";font-weight:600;src:url(fonts/IBMPlexSansArabic-SemiBold.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+:root{
+  --body:#173a2a;--body-hi:#20503a;--body-lo:#0c241a;--edge:#08170f;
+  --plate:#0b1d15;--silver:#c9d3cc;--silver-lo:#8fa197;
+  --lcd:#b7c2a2;--lcd-hi:#c6d0b1;--lcd-ink:#18201a;--ghost:rgba(24,32,26,.075);
+  --legend:#121512;--op:#174d36;--pad1:#0d241a;--pad2:#102b1f;--ib1:#123222;--ib2:#0b2117;--eq1:#2c6b4c;--eq2:#1d5139;--eq3:#164430;--clr:#9c2f26;
+  --paper:#f3f1ea;--ink:#141c17;--ink2:#4a5650;--rule:#d9d6cb;
+  --navy:#0052a3;--teal:#1db5a7;
+  --ui:"Inter","PlexAr",system-ui,sans-serif;--head:"Plex","PlexAr",system-ui,sans-serif;
+}
+html[lang=fa],html[lang=ps]{--ui:"PlexAr","Inter",system-ui,sans-serif;--head:"PlexAr","Plex",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--body-lo);overflow:hidden}
+body{font-family:var(--ui);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+
+/* ---------- calculator body ---------- */
+#calc{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,var(--body-hi) 0%,var(--body) 22%,var(--body) 78%,var(--body-lo) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px var(--edge)}
+.top{direction:ltr;display:flex;align-items:center;gap:10px;height:40px;flex:none}
+.brand{display:flex;flex-direction:column;align-items:flex-start;line-height:1;padding:4px 6px 4px 0;text-align:left}
+.brand .car{font-style:normal;font-size:9px;color:var(--teal);margin-left:2px}
+.brand:active small{color:var(--silver)}
+.brand b{font-family:"Plex",sans-serif;font-weight:600;font-size:15px;letter-spacing:.14em;color:var(--silver);
+  text-shadow:0 -1px 0 rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.07)}
+.brand small{font-family:"Inter",sans-serif;font-size:8.5px;letter-spacing:.22em;color:var(--silver-lo);margin-top:4px}
+.solar{flex:1;max-width:120px;height:22px;margin-inline-start:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:2px;
+  background:#05100b;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06)}
+.solar i{background:
+  repeating-linear-gradient(90deg,rgba(150,120,90,.22) 0 1px,transparent 1px 4px),
+  linear-gradient(180deg,#3a2a22,#22170f)}
+.ibtn{width:36px;height:30px;display:grid;place-items:center;background:linear-gradient(180deg,var(--ib1),var(--ib2));
+  box-shadow:0 1px 0 rgba(255,255,255,.07),0 2px 0 var(--edge),inset 0 1px 0 rgba(255,255,255,.06);color:var(--silver)}
+.ibtn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--edge)}
+.ibtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}
+
+/* ---------- LCD ---------- */
+.bezel{flex:none;margin-top:12px;padding:10px;background:linear-gradient(180deg,#0a1711,#0f2219);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.07)}
+.lcd{position:relative;direction:ltr;height:clamp(84px,17vh,150px);padding:8px 12px 10px;overflow:hidden;
+  background:linear-gradient(180deg,var(--lcd-hi),var(--lcd) 40%,#aab696);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.25)}
+.lcd::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.16) 0 30%,transparent 30%);pointer-events:none}
+.ind{display:flex;gap:10px;font-family:"Inter",sans-serif;font-weight:500;font-size:11px;letter-spacing:.05em;height:14px;color:var(--lcd-ink)}
+.ind span{opacity:0;transition:opacity .08s}
+.ind span.on{opacity:.9}
+.digits{position:absolute;right:12px;bottom:8px;font-family:"DSEG7";font-size:var(--dsz,40px);line-height:1;white-space:nowrap;color:var(--lcd-ink);text-align:right}
+.digits.ghost{color:var(--ghost)}
+.digits.live{text-shadow:1px 1px 0 rgba(0,0,0,.08)}
+.lcd.flash .digits.live{opacity:.15}
+
+/* ---------- keys ---------- */
+.model{flex:none;display:flex;justify-content:space-between;margin:auto 2px 8px;padding-top:10px;font-family:"Inter",sans-serif;font-size:8.5px;letter-spacing:.24em;color:var(--silver-lo);direction:ltr}
+.pad{flex:1 1 auto;min-height:0;max-height:calc((min(100vw,460px) - 28px)*1.32);direction:ltr;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);
+  gap:clamp(7px,2.4vw,12px);padding:clamp(8px,2.6vw,12px);
+  background:linear-gradient(180deg,var(--pad1),var(--pad2));box-shadow:inset 0 1px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05)}
+.k{position:relative;display:grid;place-items:center;min-height:0;
+  font-family:"Inter",sans-serif;font-weight:500;font-size:clamp(19px,6.2vw,28px);color:var(--legend);
+  border-radius:3px;
+  background:
+    radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.95),rgba(255,255,255,0) 60%),
+    linear-gradient(180deg,#fbfaf5 0%,#efede4 55%,#e2dfd3 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.35),
+    0 0 0 2px rgba(6,20,13,.55),
+    0 3px 0 2px #06140d,
+    0 5px 6px 1px rgba(0,0,0,.35),
+    inset 0 -3px 5px rgba(0,0,0,.10),
+    inset 0 2px 0 rgba(255,255,255,.95);
+  transition:transform 55ms ease-out,box-shadow 55ms ease-out,filter 55ms ease-out}
+.k::before{content:"";position:absolute;left:8%;right:8%;top:5%;height:38%;border-radius:2px;
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+.k::after{content:"";position:absolute;inset:0;border-radius:3px;border:1px solid rgba(255,255,255,.55);border-bottom-color:rgba(0,0,0,.06);pointer-events:none}
+.k.down{transform:translateY(2px);filter:brightness(.97);
+  box-shadow:0 0 0 1px rgba(255,255,255,.3),0 0 0 2px rgba(6,20,13,.55),0 1px 0 2px #06140d,0 2px 3px rgba(0,0,0,.3),
+  inset 0 -1px 3px rgba(0,0,0,.10),inset 0 2px 0 rgba(255,255,255,.9)}
+.k.op{color:var(--op);font-size:clamp(22px,7vw,32px)}
+.k.fn{font-size:clamp(13px,4.2vw,18px);letter-spacing:.02em;color:#2a302b}
+.k.clr{color:var(--clr);font-size:clamp(15px,4.8vw,20px);font-weight:500}
+.k.eq{color:#fff;font-size:clamp(24px,7.4vw,34px);
+  background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.35),rgba(255,255,255,0) 60%),linear-gradient(180deg,var(--eq1),var(--eq2) 60%,var(--eq3))}
+.k.eq::before{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0))}
+.k svg{width:44%;max-width:26px;height:auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:square}
+
+/* ---------- sheets ---------- */
+.scrim{position:fixed;inset:0;background:rgba(3,10,6,.55);opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:86%;display:flex;flex-direction:column;background:var(--paper);
+  transform:translateY(102%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -1px 0 rgba(0,0,0,.2)}
+.sheet.on{transform:none}
+.sheet.full{top:0;max-height:none;padding-top:env(safe-area-inset-top)}
+.sh{display:flex;align-items:center;gap:8px;padding:14px 16px 12px;border-bottom:1px solid var(--rule);flex:none}
+.sh h2{margin:0;font-family:var(--head);font-weight:600;font-size:18px;flex:1}
+.tb{height:36px;padding:0 12px;font-size:14px;font-weight:500;color:var(--navy);border:1px solid var(--rule);background:#fff}
+.tb:active{background:#ecebe4}
+.tb.x{width:36px;padding:0;display:grid;place-items:center;color:var(--ink)}
+.tb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.sb{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 20px;-webkit-user-select:text;user-select:text}
+.empty{padding:36px 8px;text-align:center;color:var(--ink2);font-size:14px}
+.hrow{width:100%;display:block;text-align:right;direction:ltr;padding:12px 2px;border-bottom:1px solid var(--rule);font-family:"Inter",sans-serif}
+.hrow .e{font-size:14px;color:var(--ink2)}
+.hrow .r{font-size:22px;font-weight:500;color:var(--ink);margin-top:2px}
+.hrow:active{background:#e9e7de}
+.grp{margin-top:14px}
+.grp h3{font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:0 0 6px}
+html[lang=fa] .grp h3,html[lang=ps] .grp h3{letter-spacing:0;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.row .sub{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
+.sw{position:relative;width:46px;height:26px;flex:none;background:#c9c6bb;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw[aria-checked=true]{background:var(--teal)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.seg{display:flex;border:1px solid var(--rule);background:#fff;flex:none}
+.seg button{padding:8px 10px;font-size:13px;min-width:56px}
+.seg button+button{border-inline-start:1px solid var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range]{width:46%;accent-color:var(--teal)}
+.link{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:50px;border-bottom:1px solid var(--rule);font-size:15px;text-align:start}
+.link::after{content:"›";font-size:20px;color:var(--ink2)}
+html[dir=rtl] .link::after{content:"‹"}
+.doc{font-size:14.5px;line-height:1.62;color:var(--ink)}
+.doc h3{font-family:var(--head);font-size:16px;margin:20px 0 6px}
+.doc p,.doc li{margin:0 0 10px}
+.doc ul{padding-inline-start:20px;margin:0 0 10px}
+.doc .meta{color:var(--ink2);font-size:13px}
+.doc pre{white-space:pre-wrap;direction:ltr;text-align:left;font:12px/1.5 ui-monospace,monospace;background:#fff;border:1px solid var(--rule);padding:12px;margin:8px 0 18px}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.about-top{display:flex;gap:14px;align-items:center;padding:14px 0 6px}
+.about-top img{width:86px;height:auto;border:1px solid var(--rule);background:#fff}
+.about-top b{font-family:var(--head);font-size:20px;display:block}
+.about-top span{color:var(--ink2);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;
+  display:flex;gap:14px;align-items:center;max-width:calc(100% - 32px);padding:11px 14px;background:#0c1712;color:#eef2ee;font-size:14px;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .16s,transform .16s;pointer-events:none;z-index:20}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:#7fe3d8;font-weight:500}
+.expr{display:none;justify-content:flex-end;overflow:hidden;white-space:nowrap;direction:ltr;font-family:"Inter",sans-serif;font-size:15px;line-height:18px;height:18px;margin-top:3px;color:var(--lcd-ink);opacity:.85}
+.lcd.x .expr{display:flex}
+.ind #iX{margin-inline-start:auto;letter-spacing:.04em}
+.digits.pre{opacity:.42}
+.pad.sci,.pad.eng,.pad.prog{max-height:none}
+.pad.sci{grid-template-rows:repeat(7,1fr)}
+.pad.eng{grid-template-rows:repeat(8,1fr)}
+.pad.prog{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr)}
+.pad.dense{gap:clamp(5px,1.9vw,9px);padding:clamp(7px,2.2vw,10px)}
+.pad.dense .k{font-size:clamp(17px,5.2vw,23px)}
+.pad.dense .k.op{font-size:clamp(20px,6vw,26px)}
+.pad.dense .k.fn,.pad.dense .k.clr{font-size:clamp(12px,3.6vw,15.5px)}
+.pad.prog .k{font-size:clamp(14px,4.4vw,19px)}
+.pad.dense .k.eq{font-size:clamp(20px,6vw,28px)}
+.k sup{font-size:.62em;line-height:0;position:relative;top:-.45em;vertical-align:baseline}
+.k.on{color:#fff;background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.3),rgba(255,255,255,0) 60%),linear-gradient(180deg,#22a99c,#168e83)}
+.k.on::before{opacity:.35}
+.k.sh{color:#8a5a00}
+.k.sh.on{color:#fff;background:linear-gradient(180deg,#d39a22,#b07a10)}
+.k.off{pointer-events:none;color:#c0c4bd}
+.k.off::before{opacity:.5}
+.k .lb{display:block;line-height:1}
+.k .lb svg{width:clamp(22px,6.4vw,28px);max-width:none;height:auto;display:block}
+.k.dual .lb{transform:translateY(5px)}
+.k .a2{position:absolute;top:4px;left:2px;right:2px;text-align:center;font-family:"Inter",sans-serif;font-size:clamp(8.5px,2.5vw,11px);font-weight:500;line-height:1;color:#a06a00;white-space:nowrap;overflow:hidden}
+.k .a2 sup{top:-.3em}
+.pad.shifted .k.dual .a2{color:#fff;background:#b77d0e;margin:0 auto;left:12%;right:12%;padding:2px 0}
+.pad.shifted .k.dual .lb{opacity:.3}
+.out .r{width:100%;color:inherit;text-align:start}
+.out .r:active{background:rgba(0,0,0,.06)}
+.k.si{font-style:normal;color:var(--op)}
+.sw-c{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-inline-end:6px;border:1px solid rgba(0,0,0,.25)}
+#segTheme{flex-wrap:wrap;justify-content:flex-end}
+#segTheme button{min-width:0;padding:8px 9px}
+.themes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px 0 10px;border-bottom:1px solid var(--rule)}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border:1px solid var(--rule);background:#fff;font-size:11.5px}
+.themes button i{display:block;width:30px;height:30px;border:1px solid rgba(0,0,0,.2);box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+.themes button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{min-height:68px;border:1px solid var(--rule);background:#fff;text-align:start;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.tile b{font-family:var(--head);font-size:15px;font-weight:600}
+.tile span{font-size:12px;color:var(--ink2);line-height:1.35}
+.tile[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
+.tile:active,.link:active{background:#ecebe4}
+.tf{margin-top:4px}
+.th{font-family:var(--head);font-size:14px;font-weight:600;margin:16px 0 2px;color:var(--ink)}
+.fr{display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.fr label{flex:1;font-size:14.5px;line-height:1.3}
+.fr .ctl{display:flex;align-items:center;gap:6px;width:52%;flex:none}
+.fr.wide{flex-wrap:wrap}.fr.wide .ctl{width:100%}
+.fr input,.fr select{flex:1;min-width:0;height:42px;border:1px solid #c9c6bb;background:#fff;padding:0 10px;font:16px "Inter","PlexAr",sans-serif;color:var(--ink);border-radius:0;direction:ltr;text-align:left;-webkit-user-select:text;user-select:text}
+html[dir=rtl] .fr select{direction:rtl;text-align:right}
+.fr input:focus,.fr select:focus{outline:2px solid var(--teal);outline-offset:-1px;border-color:var(--teal)}
+.fr .u{min-width:30px;font-size:13px;color:var(--ink2);direction:ltr;unicode-bidi:isolate}
+.out{margin:16px 0 10px;padding:8px 14px;background:linear-gradient(180deg,var(--lcd-hi),var(--lcd));border:8px solid #0d2018;box-shadow:inset 0 2px 5px rgba(0,0,0,.3);color:var(--lcd-ink)}
+.out .r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.1)}
+.out .r:last-child{border-bottom:0}
+.out .r span{font-size:13.5px}
+.out .r b{font-family:"Inter",sans-serif;font-size:18px;font-weight:500;direction:ltr;unicode-bidi:isolate;text-align:end}
+.out .viz{display:block;width:100%;height:auto;margin:6px 0 4px}
+.hint{font-size:13px;color:var(--ink2);line-height:1.5;margin:8px 0 0}
+@media (min-aspect-ratio:3/4){#calc{max-width:460px;margin:0 auto}}
+</style>
+</head>
+<body>
+<main id="calc" aria-label="Calculator">
+  <div class="top">
+    <button class="brand" id="bBrand" dir="ltr" aria-label="Modes"><b>AMINZI</b><small><span id="brandSub">POCKET · 12 DIGITS</span> <i class="car">▾</i></small></button>
+    <div class="solar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <button class="ibtn" id="bMode" aria-label="Modes"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
+    <button class="ibtn" id="bHist" aria-label="History"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="ibtn" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><path d="M14 4v6h4V4zM8 14v6h4v-6z"/></svg></button>
+  </div>
+  <div class="bezel">
+    <div class="lcd" id="lcd" role="status" aria-live="polite">
+      <div class="ind"><span id="iM">M</span><span id="iE">E</span><span id="iOp"></span><span id="iX"></span></div>
+      <div class="expr" id="expr"><span id="exprT"></span></div>
+      <div class="digits ghost" id="ghost">888888888888</div>
+      <div class="digits live" id="disp">0</div>
+    </div>
+  </div>
+  <div class="model"><span>SOFT-TONE KEYS</span><span>AMINZI TECH</span></div>
+  <div class="pad" id="pad"></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="sheet" id="sHist" aria-hidden="true">
+  <div class="sh"><h2 data-t="history"></h2>
+    <button class="tb" id="hShare" data-t="share"></button>
+    <button class="tb" id="hClear" data-t="clear"></button>
+    <button class="tb x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sb" id="hList"></div>
+</section>
+
+<section class="sheet" id="sSet" aria-hidden="true">
+  <div class="sh"><h2 data-t="settings"></h2>
+    <button class="tb x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sb">
+    <div class="grp"><h3 data-t="general"></h3>
+      <div class="row"><span data-t="language"></span>
+        <div class="seg" id="segLang"><button data-v="en">English</button><button data-v="fa">دری</button><button data-v="ps">پښتو</button></div></div></div>
+    <div class="grp"><h3 data-t="sound"></h3>
+      <div class="row"><span data-t="keySound"></span><button class="sw" role="switch" id="swSound"></button></div>
+      <div class="row"><span data-t="tone"></span>
+        <div class="seg" id="segTone"><button data-v="soft" data-t="toneSoft"></button><button data-v="classic" data-t="toneClassic"></button><button data-v="chime" data-t="toneChime"></button></div></div>
+      <div class="row"><span data-t="volume"></span><input type="range" id="rVol" min="5" max="100" step="5"></div>
+      <div class="row"><span><span data-t="haptic"></span><span class="sub" data-t="hapticSub"></span></span><button class="sw" role="switch" id="swHap"></button></div></div>
+    <div class="grp"><h3 data-t="theme"></h3><div class="themes" id="themes"></div></div>
+    <div class="grp"><h3 data-t="calcsTools"></h3><div id="swList"></div></div>
+    <div class="grp"><h3 data-t="tips"></h3>
+      <div class="row"><span class="sub" style="margin:0" data-t="tipText"></span></div></div>
+    <div class="grp"><h3 data-t="aboutLegal"></h3>
+      <button class="link" data-page="about" data-t="about"></button>
+      <button class="link" data-page="privacy" data-t="privacy"></button>
+      <button class="link" data-page="terms" data-t="terms"></button>
+      <button class="link" data-page="licenses" data-t="licenses"></button></div>
+    <p class="doc meta" style="margin-top:18px"><span class="ltr">Pocket Calculator <span id="ver">1.1.0</span> · © 2026 AminZi Tech</span></p>
+  </div>
+</section>
+
+<section class="sheet" id="sMode" aria-hidden="true">
+  <div class="sh"><h2 data-t="modes"></h2>
+    <button class="tb x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sb" id="modeBody"></div>
+</section>
+
+<section class="sheet full" id="sPage" aria-hidden="true">
+  <div class="sh"><button class="tb x" data-close aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="pTitle"></h2></div>
+  <div class="sb"><div class="doc" id="pBody"></div></div>
+</section>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tAct"></button></div>
+
+<script>
+(function(){
+"use strict";
+var NATIVE = window.CalcNative || null;
+var VERSION = (NATIVE && NATIVE.version) ? String(NATIVE.version()) : "1.1.0";
+var MAXD = 12;
+var $ = function(id){return document.getElementById(id);};
+
+/* ---------------- i18n (Afghan Dari / Pashto) ---------------- */
+var T = {
+ en:{general:"General",history:"History",share:"Share",clear:"Clear",settings:"Settings",language:"Language",sound:"Sound",keySound:"Key sound",
+   tone:"Tone",toneSoft:"Soft",toneClassic:"Classic",toneChime:"Chime",volume:"Volume",haptic:"Vibration on key press",
+   hapticSub:"Uses your phone's touch-feedback setting",tips:"Tips",
+   tipText:"Tap the display to copy the number. MRC recalls memory; press it twice to clear memory. ⌫ deletes the last digit.",
+   aboutLegal:"About & legal",about:"About",privacy:"Privacy policy",terms:"Terms of use",licenses:"Open-source licences",
+   noHist:"No calculations yet. Results appear here after you press =.",copied:"Copied",cleared:"History cleared",undo:"Undo",
+   nothing:"Nothing to share",memClr:"Memory cleared"},
+ fa:{general:"عمومی",history:"سابقهٔ محاسبه",share:"شریک‌سازی",clear:"پاک کردن",settings:"تنظیمات",language:"زبان",sound:"صدا",keySound:"صدای دکمه",
+   tone:"نوع صدا",toneSoft:"نرم",toneClassic:"کلاسیک",toneChime:"زنگ",volume:"بلندی صدا",haptic:"لرزش هنگام فشار دکمه",
+   hapticSub:"از تنظیم لرزش لمسی موبایل شما پیروی می‌کند",tips:"رهنمایی",
+   tipText:"برای کاپی کردن عدد، روی صفحهٔ نمایش بزنید. MRC حافظه را نشان می‌دهد؛ دو بار فشار دهید تا حافظه پاک شود. ⌫ رقم آخر را پاک می‌کند.",
+   aboutLegal:"دربارهٔ برنامه و موارد حقوقی",about:"دربارهٔ برنامه",privacy:"پالیسی حریم خصوصی",terms:"شرایط استفاده",licenses:"جوازهای منبع باز",
+   noHist:"هنوز محاسبه‌ای نشده. نتیجه‌ها بعد از فشار دادن = اینجا دیده می‌شوند.",copied:"کاپی شد",cleared:"سابقه پاک شد",undo:"برگشت",
+   nothing:"چیزی برای شریک‌سازی نیست",memClr:"حافظه پاک شد"},
+ ps:{general:"عمومي",history:"د حساب مخینه",share:"شریکول",clear:"پاکول",settings:"ترتیبات",language:"ژبه",sound:"غږ",keySound:"د تڼۍ غږ",
+   tone:"د غږ ډول",toneSoft:"نرم",toneClassic:"کلاسیک",toneChime:"زنګ",volume:"د غږ کچه",haptic:"د تڼۍ پر کېکاږلو لړزه",
+   hapticSub:"ستاسو د موبایل د لمسي لړزې ترتیب پسې ځي",tips:"لارښوونې",
+   tipText:"د شمېرې د کاپي کولو لپاره پر ښودنځي ووهئ. MRC حافظه ښيي؛ دوه ځله یې کېکاږئ چې حافظه پاکه شي. ⌫ وروستۍ شمېره پاکوي.",
+   aboutLegal:"د اپ په اړه او حقوقي برخې",about:"د اپ په اړه",privacy:"د محرمیت تګلاره",terms:"د کارونې شرایط",licenses:"د خلاصې سرچینې جوازونه",
+   noHist:"تر اوسه هېڅ حساب نه دی شوی. د = له کېکاږلو وروسته پایلې دلته ښکاري.",copied:"کاپي شو",cleared:"مخینه پاکه شوه",undo:"بېرته",
+   nothing:"د شریکولو لپاره څه نشته",memClr:"حافظه پاکه شوه"}
+};
+
+/* ---------------- legal pages ---------------- */
+var EFFECTIVE = "2 November 2026";
+var PAGES = {
+ about:{
+  en:'<div class="about-top"><img src="img/aminzi-logo.jpg" alt="AminZi Tech logo"><div><b>Pocket Calculator</b><span class="ltr">Version {v}</span></div></div>'+
+   '<p>Pocket Calculator is a simple four-function pocket calculator in the style of the classic green calculators of the 1990s: clear keys, a seven-segment display and a soft key tone. It works fully offline.</p>'+
+   '<h3>Made by</h3><p><b>AminZi Tech</b> — Solutions fit to your needs.<br>Office 431, Floor 4, Karwan Mall, Sarak-e-2, Kart-e-Naw, Kabul, Afghanistan.</p>'+
+   '<p>Support: <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<h3>Notices</h3><p>This app is an original design. It is not affiliated with, endorsed by or sponsored by any calculator manufacturer.</p>'+
+   '<p>Android is a trademark of Google LLC. Google Play and the Google Play logo are trademarks of Google LLC.</p>'+
+   '<p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>',
+  fa:'<div class="about-top"><img src="img/aminzi-logo.jpg" alt="نشان امین زی تک"><div><b>ماشین حساب جیبی</b><span>نسخهٔ <span class="ltr">{v}</span></span></div></div>'+
+   '<p>این برنامه یک ماشین حساب جیبی ساده با چهار عمل اصلی است که به سبک ماشین حساب‌های سبز دههٔ ۱۹۹۰ ساخته شده: دکمه‌های شفاف، صفحهٔ نمایش هفت‌قطعه‌ای و صدای نرم دکمه. این برنامه کاملاً بدون انترنت کار می‌کند.</p>'+
+   '<h3>ساخته شده توسط</h3><p><b>امین زی تک (AminZi Tech)</b> — راه‌حل‌های مطابق نیاز شما.<br>دفتر ۴۳۱، منزل چهارم، کاروان مارکیت، سرک دوم، کارتهٔ نو، کابل، افغانستان.</p>'+
+   '<p>پشتیبانی: <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<h3>یادداشت‌ها</h3><p>این برنامه یک طراحی اصلی است و با هیچ شرکت سازندهٔ ماشین حساب وابستگی، تأیید یا حمایت ندارد.</p>'+
+   '<p dir="ltr">Android is a trademark of Google LLC. Google Play and the Google Play logo are trademarks of Google LLC.</p>'+
+   '<p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>',
+  ps:'<div class="about-top"><img src="img/aminzi-logo.jpg" alt="د امین زي ټېک نښان"><div><b>جیبي حساب ماشین</b><span>نسخه <span class="ltr">{v}</span></span></div></div>'+
+   '<p>دا اپ یو ساده جیبي حساب ماشین دی چې څلور اصلي عملیې لري او د ۱۹۹۰ لسیزې د شنو حساب ماشینونو په بڼه جوړ شوی: روڼې تڼۍ، اووه‌برخیز ښودنځی او نرم غږ. دا اپ پرته له انټرنېټه په بشپړه توګه کار کوي.</p>'+
+   '<h3>جوړونکی</h3><p><b>امین زي ټېک (AminZi Tech)</b> — ستاسو د اړتیا سره سم حلونه.<br>دفتر ۴۳۱، څلورم پوړ، کاروان مارکېټ، دوهم سړک، کارته نو، کابل، افغانستان.</p>'+
+   '<p>ملاتړ: <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<h3>یادښتونه</h3><p>دا اپ یو اصلي ډیزاین دی او د هېڅ حساب ماشین جوړوونکي شرکت سره تړاو، تایید یا ملاتړ نه لري.</p>'+
+   '<p dir="ltr">Android is a trademark of Google LLC. Google Play and the Google Play logo are trademarks of Google LLC.</p>'+
+   '<p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>'},
+ privacy:{
+  en:'<p class="meta">Effective date: '+EFFECTIVE+'</p>'+
+   '<p>This privacy policy explains how <b>Pocket Calculator</b> ("the app"), published by <b>AminZi Tech</b>, Kabul, Afghanistan, handles information.</p>'+
+   '<h3>Summary</h3><p>The app does not collect, transmit, sell or share any personal or device data. It has no internet permission, no advertising, no analytics, no accounts and no third-party SDKs.</p>'+
+   '<h3>Third parties</h3><p>We share no data with any third party: no advertisers, analytics providers, data brokers or other companies. The app contains no third-party code that collects data.</p><h3>Data stored on your device</h3><p>Your calculation history, memory value and settings (language, sound, vibration) are saved only on your device, inside the app\'s private storage, so the app can restore them. This data never leaves your device and AminZi Tech cannot access it.</p>'+
+   '<h3>Sharing and copying</h3><p>If you choose "Share" or tap the display to copy, the text is passed to the Android share menu or clipboard on your instruction. Where it goes next is decided by you and the app you pick.</p>'+
+   '<h3>Permissions</h3><p>The app requests no special permissions. Vibration uses Android\'s built-in touch feedback and follows your phone\'s settings.</p>'+
+   '<h3>Retention and deletion</h3><p>Data stays on your device until you delete it. You can clear history inside the app (History → Clear), or remove everything by clearing the app\'s storage in Android Settings or uninstalling the app.</p>'+
+   '<h3>Security</h3><p>Data is kept in Android\'s app-private storage, which other apps cannot read.</p>'+
+   '<h3>Children</h3><p>The app is a general-audience utility. It collects no data from anyone, including children.</p>'+
+   '<h3>Changes</h3><p>If this policy changes, the new version will be published at the same web address and inside the app with a new effective date.</p>'+
+   '<h3>Contact</h3><p>AminZi Tech, Office 431, Floor 4, Karwan Mall, Sarak-e-2, Kart-e-Naw, Kabul, Afghanistan. Email: <span class="ltr">rasras1492.1@gmail.com</span></p>',
+  fa:'<p class="meta">تاریخ اجرا: <span class="ltr">'+EFFECTIVE+'</span></p>'+
+   '<p>این پالیسی توضیح می‌دهد که <b>ماشین حساب جیبی</b> («برنامه»)، که توسط <b>امین زی تک</b>، کابل، افغانستان نشر شده، با معلومات چگونه رفتار می‌کند.</p>'+
+   '<h3>خلاصه</h3><p>برنامه هیچ معلومات شخصی یا معلومات دستگاه را جمع‌آوری، ارسال، فروش یا شریک نمی‌کند. برنامه اجازهٔ انترنت، اعلان تجارتی، تحلیل، حساب کاربری یا SDK شخص ثالث ندارد.</p>'+
+   '<h3>اشخاص ثالث</h3><p>ما هیچ معلوماتی را با هیچ شخص ثالث شریک نمی‌کنیم: نه با اعلان‌دهندگان، نه شرکت‌های تحلیل، نه دلالان معلومات و نه هیچ شرکت دیگر. در برنامه هیچ کود شخص ثالث که معلومات جمع کند وجود ندارد.</p><h3>معلومات ذخیره‌شده در دستگاه شما</h3><p>سابقهٔ محاسبه، عدد حافظه و تنظیمات (زبان، صدا، لرزش) فقط در دستگاه شما و در حافظهٔ خصوصی برنامه ذخیره می‌شوند تا برنامه بتواند آن‌ها را دوباره نشان دهد. این معلومات هرگز از دستگاه شما بیرون نمی‌رود و امین زی تک به آن دسترسی ندارد.</p>'+
+   '<h3>شریک‌سازی و کاپی</h3><p>اگر «شریک‌سازی» را انتخاب کنید یا برای کاپی روی صفحهٔ نمایش بزنید، متن به دستور شما به منوی شریک‌سازی اندروید یا کلیپ‌بورد داده می‌شود. اینکه بعد از آن به کجا برود، به انتخاب شما و برنامه‌ای که انتخاب می‌کنید بستگی دارد.</p>'+
+   '<h3>اجازه‌ها</h3><p>برنامه هیچ اجازهٔ خاصی نمی‌خواهد. لرزش از بازخورد لمسی خود اندروید استفاده می‌کند و تابع تنظیمات موبایل شماست.</p>'+
+   '<h3>نگهداری و حذف</h3><p>معلومات تا وقتی که شما حذف نکنید در دستگاه می‌ماند. می‌توانید سابقه را در داخل برنامه پاک کنید (سابقه ← پاک کردن)، یا با پاک کردن حافظهٔ برنامه در تنظیمات اندروید یا حذف برنامه همه چیز را پاک کنید.</p>'+
+   '<h3>امنیت</h3><p>معلومات در حافظهٔ خصوصی برنامه در اندروید نگهداری می‌شود که برنامه‌های دیگر نمی‌توانند آن را بخوانند.</p>'+
+   '<h3>اطفال</h3><p>این برنامه یک ابزار عمومی است و از هیچ کس، به شمول اطفال، معلومات جمع نمی‌کند.</p>'+
+   '<h3>تغییرات</h3><p>اگر این پالیسی تغییر کند، نسخهٔ جدید با تاریخ اجرای جدید در همان آدرس انترنتی و در داخل برنامه نشر می‌شود.</p>'+
+   '<h3>تماس</h3><p>امین زی تک، دفتر ۴۳۱، منزل چهارم، کاروان مارکیت، سرک دوم، کارتهٔ نو، کابل، افغانستان. ایمیل: <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<p class="meta">در صورت هر نوع تفاوت، متن انگلیسی معتبر است.</p>',
+  ps:'<p class="meta">د پلي کېدو نېټه: <span class="ltr">'+EFFECTIVE+'</span></p>'+
+   '<p>دا تګلاره روښانه کوي چې <b>جیبي حساب ماشین</b> («اپ»)، چې د <b>امین زي ټېک</b>، کابل، افغانستان لخوا خپور شوی، له معلوماتو سره څنګه چلند کوي.</p>'+
+   '<h3>لنډیز</h3><p>اپ هېڅ شخصي یا د وسیلې معلومات نه راټولوي، نه لېږي، نه پلوري او نه یې شریکوي. اپ د انټرنېټ اجازه، اعلانونه، تحلیل، حسابونه یا د درېیم اړخ SDK نه لري.</p>'+
+   '<h3>درېیم اړخونه</h3><p>موږ هېڅ معلومات له هېڅ درېیم اړخ سره نه شریکوو: نه اعلان ورکوونکو، نه تحلیلي شرکتونو، نه د معلوماتو پلورونکو او نه کوم بل شرکت سره. په اپ کې د درېیم اړخ هېڅ داسې کوډ نشته چې معلومات راټول کړي.</p><h3>ستاسو په وسیله کې ساتل شوي معلومات</h3><p>د حساب مخینه، د حافظې شمېره او ترتیبات (ژبه، غږ، لړزه) یوازې ستاسو په وسیله کې د اپ په خصوصي حافظه کې ساتل کېږي، تر څو اپ یې بېرته وښيي. دا معلومات هېڅکله ستاسو له وسیلې نه وځي او امین زي ټېک ورته لاسرسی نه لري.</p>'+
+   '<h3>شریکول او کاپي</h3><p>که «شریکول» وټاکئ یا د کاپي لپاره پر ښودنځي ووهئ، متن ستاسو په غوښتنه د اندروید د شریکولو مېنو یا کلیپ‌بورډ ته ورکول کېږي. وروسته چېرته ځي، ستاسو او د هغه اپ په ټاکنه پورې اړه لري چې تاسو یې غوره کوئ.</p>'+
+   '<h3>اجازې</h3><p>اپ هېڅ ځانګړې اجازه نه غواړي. لړزه د اندروید خپل لمسي غبرګون کاروي او ستاسو د موبایل ترتیباتو پسې ځي.</p>'+
+   '<h3>ساتنه او ړنګول</h3><p>معلومات تر هغه په وسیله کې پاتې کېږي چې تاسو یې ړنګ کړئ. مخینه په اپ کې پاکولی شئ (مخینه ← پاکول)، یا د اندروید په ترتیباتو کې د اپ حافظه پاکه کړئ او یا اپ لرې کړئ.</p>'+
+   '<h3>امنیت</h3><p>معلومات د اندروید د اپ په خصوصي حافظه کې ساتل کېږي چې نور اپونه یې نه شي لوستلی.</p>'+
+   '<h3>ماشومان</h3><p>دا اپ د ټولو لپاره یوه وسیله ده او له هېچا، ماشومانو په ګډون، معلومات نه راټولوي.</p>'+
+   '<h3>بدلونونه</h3><p>که دا تګلاره بدله شي، نوې نسخه به د نوې نېټې سره په همغه وېب پته او اپ کې خپره شي.</p>'+
+   '<h3>اړیکه</h3><p>امین زي ټېک، دفتر ۴۳۱، څلورم پوړ، کاروان مارکېټ، دوهم سړک، کارته نو، کابل، افغانستان. برېښنالیک: <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<p class="meta">د هر ډول توپیر په صورت کې انګلیسي متن معتبر دی.</p>'},
+ terms:{
+  en:'<p class="meta">Effective date: '+EFFECTIVE+'</p>'+
+   '<p>By installing or using <b>Pocket Calculator</b> you agree to these terms. If you do not agree, please uninstall the app.</p>'+
+   '<h3>1. Licence</h3><p>AminZi Tech grants you a free, personal, non-exclusive, non-transferable licence to use the app on devices you own or control. These terms apply alongside the Google Play Terms of Service.</p>'+
+   '<h3>2. Accuracy</h3><p>The app works to 12 digits and rounds results to fit the display, like a pocket calculator. Results may differ slightly from other tools because of rounding. Always check important figures — for example money, medicine, engineering or legal calculations — with an independent method before relying on them.</p>'+
+   '<h3>3. No warranty</h3><p>The app is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose, to the extent permitted by law.</p>'+
+   '<h3>4. Limitation of liability</h3><p>To the extent permitted by law, AminZi Tech is not liable for any indirect, incidental or consequential loss, or for any loss caused by reliance on results from the app.</p>'+
+   '<h3>5. Restrictions</h3><p>You may not sell, rent or redistribute the app, or remove its copyright, licence or trademark notices. Reverse engineering is not allowed except where the law permits it.</p>'+
+   '<h3>6. Intellectual property</h3><p>The app\'s design, code and the AminZi Tech name and logo belong to AminZi Tech. Bundled fonts are used under their own open-source licences (see Open-source licences).</p>'+
+   '<h3>7. Changes</h3><p>We may update the app and these terms. Continued use after an update means you accept the updated terms.</p>'+
+   '<h3>8. Contact</h3><p>AminZi Tech, Kabul, Afghanistan — <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>',
+  fa:'<p class="meta">تاریخ اجرا: <span class="ltr">'+EFFECTIVE+'</span></p>'+
+   '<p>با نصب یا استفاده از <b>ماشین حساب جیبی</b> شما این شرایط را می‌پذیرید. اگر موافق نیستید، لطفاً برنامه را حذف کنید.</p>'+
+   '<h3>۱. جواز</h3><p>امین زی تک به شما یک جواز رایگان، شخصی، غیر انحصاری و غیر قابل انتقال می‌دهد تا برنامه را در دستگاه‌هایی که مال شماست یا در اختیار شماست استفاده کنید. این شرایط همراه با شرایط خدمات گوگل پلی اعتبار دارد.</p>'+
+   '<h3>۲. دقت</h3><p>برنامه تا ۱۲ رقم کار می‌کند و مانند ماشین حساب جیبی، نتیجه را برای جا شدن در صفحه گرد می‌کند. به دلیل گرد کردن، نتیجه‌ها ممکن است با ابزارهای دیگر کمی فرق کنند. محاسبات مهم — مثلاً پول، دوا، انجنیری یا موارد حقوقی — را پیش از اتکا با یک روش جداگانه بررسی کنید.</p>'+
+   '<h3>۳. بدون ضمانت</h3><p>برنامه «همان‌طور که هست» و بدون هیچ نوع ضمانت آشکار یا ضمنی، به شمول مناسب بودن برای هدف خاص، تا حدی که قانون اجازه دهد، ارائه می‌شود.</p>'+
+   '<h3>۴. محدودیت مسئولیت</h3><p>تا حدی که قانون اجازه دهد، امین زی تک مسئول هیچ زیان غیر مستقیم، تصادفی یا پیامدی، یا زیان ناشی از اتکا به نتیجه‌های برنامه نیست.</p>'+
+   '<h3>۵. محدودیت‌ها</h3><p>شما نمی‌توانید برنامه را بفروشید، کرایه دهید یا دوباره پخش کنید، یا یادداشت‌های حق نشر، جواز یا علامت تجارتی آن را حذف کنید. مهندسی معکوس جز در مواردی که قانون اجازه دهد مجاز نیست.</p>'+
+   '<h3>۶. مالکیت معنوی</h3><p>طراحی، کود و نام و نشان امین زی تک متعلق به امین زی تک است. فونت‌های همراه برنامه تحت جوازهای منبع باز خودشان استفاده شده‌اند (بخش جوازهای منبع باز را ببینید).</p>'+
+   '<h3>۷. تغییرات</h3><p>ممکن است برنامه و این شرایط را به‌روز کنیم. ادامهٔ استفاده بعد از به‌روزرسانی به معنای پذیرش شرایط جدید است.</p>'+
+   '<h3>۸. تماس</h3><p>امین زی تک، کابل، افغانستان — <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<p class="meta">در صورت هر نوع تفاوت، متن انگلیسی معتبر است.</p><p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>',
+  ps:'<p class="meta">د پلي کېدو نېټه: <span class="ltr">'+EFFECTIVE+'</span></p>'+
+   '<p>د <b>جیبي حساب ماشین</b> په نصبولو یا کارولو سره تاسو دا شرایط مني. که موافق نه یاست، مهرباني وکړئ اپ لرې کړئ.</p>'+
+   '<h3>۱. جواز</h3><p>امین زي ټېک تاسو ته وړیا، شخصي، غیر انحصاري او نه لېږدېدونکی جواز درکوي چې اپ په هغو وسیلو کې وکاروئ چې ستاسو دي یا ستاسو په واک کې دي. دا شرایط د ګوګل پلې د خدماتو له شرایطو سره یو ځای اعتبار لري.</p>'+
+   '<h3>۲. دقت</h3><p>اپ تر ۱۲ شمېرو پورې کار کوي او د جیبي حساب ماشین په څېر پایله د ښودنځي لپاره ګردوي. د ګردولو له امله پایلې ممکن له نورو وسیلو لږ توپیر ولري. مهم حسابونه — لکه پیسې، درمل، انجنیري یا حقوقي حسابونه — مخکې له باور څخه په بل جلا طریقه وګورئ.</p>'+
+   '<h3>۳. بې تضمینه</h3><p>اپ «لکه څنګه چې دی» وړاندې کېږي، پرته له هر ډول ښکاره یا ضمني تضمین، د یوې ځانګړې موخې لپاره د مناسبوالي په ګډون، تر هغه حده چې قانون اجازه ورکوي.</p>'+
+   '<h3>۴. د مسؤلیت محدودیت</h3><p>تر هغه حده چې قانون اجازه ورکوي، امین زي ټېک د هېڅ غیر مستقیم، تصادفي یا پایلیز زیان، یا د اپ پر پایلو د باور له امله زیان مسؤل نه دی.</p>'+
+   '<h3>۵. محدودیتونه</h3><p>تاسو نه شئ کولی اپ وپلورئ، په کرایه ورکړئ یا بیا خپور کړئ، یا یې د کاپي حق، جواز یا سوداګریزې نښې یادښتونه لرې کړئ. معکوس انجنیري روا نه ده، پرته له هغه ځایه چې قانون یې اجازه ورکوي.</p>'+
+   '<h3>۶. معنوي ملکیت</h3><p>د اپ ډیزاین، کوډ او د امین زي ټېک نوم او نښان د امین زي ټېک دي. له اپ سره فونټونه د خپلو خلاصې سرچینې جوازونو لاندې کارول شوي (د خلاصې سرچینې جوازونه وګورئ).</p>'+
+   '<h3>۷. بدلونونه</h3><p>ممکن اپ او دا شرایط تازه کړو. له تازه کېدو وروسته کارول د نویو شرایطو منل دي.</p>'+
+   '<h3>۸. اړیکه</h3><p>امین زي ټېک، کابل، افغانستان — <span class="ltr">rasras1492.1@gmail.com</span></p>'+
+   '<p class="meta">د هر ډول توپیر په صورت کې انګلیسي متن معتبر دی.</p><p class="meta"><span class="ltr">© 2026 AminZi Tech. All rights reserved.</span></p>'}
+};
+var OFL = "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the copyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as distributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.\n\n4) The name(s) of the Copyright Holder(s) and the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.\n\n5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are not met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.";
+var LIC_INTRO = {
+ en:"<p>Pocket Calculator includes the following open-source fonts, used unmodified and licensed under the SIL Open Font License 1.1. The full licence text follows.</p>",
+ fa:"<p>ماشین حساب جیبی فونت‌های منبع باز زیر را بدون تغییر و تحت جواز SIL Open Font License 1.1 استفاده می‌کند. متن کامل جواز به زبان اصلی (انگلیسی) در پایین آمده است.</p>",
+ ps:"<p>جیبي حساب ماشین لاندې خلاصې سرچینې فونټونه پرته له بدلون او د SIL Open Font License 1.1 جواز لاندې کاروي. د جواز بشپړ متن په اصلي (انګلیسي) ژبه لاندې راغلی.</p>"};
+function licHtml(lang){
+  return LIC_INTRO[lang]+
+  '<h3 dir="ltr">IBM Plex Sans, IBM Plex Sans Arabic</h3><pre>Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"\nLicensed under the SIL Open Font License, Version 1.1.</pre>'+
+  '<h3 dir="ltr">Inter</h3><pre>Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)\nLicensed under the SIL Open Font License, Version 1.1.</pre>'+
+  '<h3 dir="ltr">DSEG7 Classic</h3><pre>Copyright (c) 2017, keshikan (http://www.keshikan.net),\nwith Reserved Font Name "DSEG".\nLicensed under the SIL Open Font License, Version 1.1.</pre>'+
+  '<h3 dir="ltr">SIL Open Font License 1.1</h3><pre>'+OFL.replace(/</g,"&lt;")+'</pre>'+
+  '<p class="meta" dir="ltr">Key sounds are generated by the app at runtime; no third-party audio is included.</p>';
+}
+
+/* ---------------- storage ---------------- */
+var KEY="pocketcalc.v1";
+function load(){try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):null;}catch(e){return null;}}
+var saved=load()||{};
+var S={lang:"en",sound:true,tone:"soft",vol:55,hap:true};
+var st0=saved.s||{};for(var k in st0){if(S.hasOwnProperty(k))S[k]=st0[k];}
+if(!saved.s){var nl=(navigator.language||"").toLowerCase();if(nl.indexOf("ps")===0)S.lang="ps";else if(nl.indexOf("fa")===0||nl.indexOf("prs")===0)S.lang="fa";}
+var H=Array.isArray(saved.h)?saved.h:[];
+var C={cur:"0",acc:null,op:null,fresh:true,lastOp:null,lastB:null,mem:0,mrc:false,err:false};
+if(saved.c){for(var kc in saved.c){if(C.hasOwnProperty(kc))C[kc]=saved.c[kc];}}
+var saveT=null;
+function save(now){clearTimeout(saveT);var f=function(){try{localStorage.setItem(KEY,JSON.stringify({s:S,h:H,c:C,e:{t:E.t,ans:E.ans,lastV:E.lastV,lastExpr:E.lastExpr,just:E.just},p:{t:P.t,ans:P.ans,just:P.just,lastExpr:P.lastExpr}}));}catch(e){}};if(now)f();else saveT=setTimeout(f,250);}
+document.addEventListener("visibilitychange",function(){if(document.hidden)save(true);});
+window.addEventListener("pagehide",function(){save(true);});
+window.calcPause=function(){save(true);};
+
+/* ---------------- sound ---------------- */
+var AC=null;
+function ctx(){
+  if(!AC){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{AC=new A({latencyHint:"interactive"});}catch(e){AC=new A();}}
+  if(AC.state==="suspended"){try{AC.resume();}catch(e){}}
+  return AC;
+}
+function voice(c,t,type,freq,peak,dur,lp){
+  var o=c.createOscillator(),g=c.createGain(),out=g;
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(lp){var f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=lp;f.Q.value=.5;g.connect(f);out=f;}
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);out.connect(c.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function beep(){
+  if(!S.sound)return;var c=ctx();if(!c)return;
+  var v=Math.max(.0002,S.vol/100*0.22),t=c.currentTime+0.001;
+  if(S.tone==="classic"){voice(c,t,"square",2730,v*.32,.055,3400);}
+  else if(S.tone==="chime"){voice(c,t,"sine",1318.5,v,.20);voice(c,t,"sine",2637,v*.28,.09);}
+  else{voice(c,t,"sine",1975.5,v,.085);voice(c,t,"sine",3951,v*.12,.035);voice(c,t,"triangle",987.8,v*.18,.05);}
+}
+function haptic(){if(S.hap&&NATIVE&&NATIVE.tap){try{NATIVE.tap();}catch(e){}}}
+
+/* ---------------- calculator engine (pocket, immediate execution) ---------------- */
+function num(s){return parseFloat(s)||0;}
+function fmt(n){
+  if(!isFinite(n))return null;
+  var a=Math.abs(n);
+  if(a<5e-12)return "0";
+  if(a>=1e12)return null;
+  var r=Number(n.toPrecision(MAXD));a=Math.abs(r);
+  if(a>=1e12)return null;
+  var id=a<1?1:Math.floor(Math.log10(a))+1;
+  var dec=Math.max(0,MAXD-id);
+  var s=a.toFixed(dec);
+  if(s.indexOf(".")>=0)s=s.replace(/0+$/,"").replace(/\.$/,"");
+  if(s==="0")return "0";
+  return (r<0?"-":"")+s;
+}
+function apply(a,op,b){switch(op){case"+":return a+b;case"-":return a-b;case"*":return a*b;case"/":return b===0?NaN:a/b;}return b;}
+var SYM={"+":"+","-":"−","*":"×","/":"÷"};
+function setErr(){C.err=true;C.cur="0";C.acc=null;C.op=null;C.fresh=true;}
+function result(r,expr){
+  var s=fmt(r);
+  if(s===null){setErr();return false;}
+  C.cur=s;C.fresh=true;
+  if(expr){H.push({e:expr,r:s,v:+s});if(H.length>300)H.splice(0,H.length-300);renderHist();}
+  return true;
+}
+function digitCount(s){return s.replace(/[-.]/g,"").length;}
+function press(a){
+  C.mrc = (a==="mrc") ? C.mrc : false;
+  if(C.err && a!=="c" && a!=="ce")return;
+  if(/^[0-9]$/.test(a)||a==="."){
+    if(C.fresh){C.cur=(a===".")?"0.":a;C.fresh=false;}
+    else{
+      if(a==="."){if(C.cur.indexOf(".")<0)C.cur+=".";}
+      else if(digitCount(C.cur)<MAXD){C.cur=(C.cur==="0")?a:(C.cur==="-0"?"-"+a:C.cur+a);}
+    }
+  } else if(a in SYM){
+    if(C.op!==null&&!C.fresh){var r=apply(C.acc,C.op,num(C.cur));if(!result(r,null)){draw();return;}C.acc=num(C.cur);}
+    else if(C.op===null){C.acc=num(C.cur);}
+    C.op=a;C.fresh=true;
+  } else if(a==="="){
+    if(C.op!==null){
+      var b=num(C.cur),A0=C.acc,o=C.op;
+      var r2=apply(A0,o,b);C.lastOp=o;C.lastB=b;C.acc=null;C.op=null;
+      result(r2,fmt(A0)+" "+SYM[o]+" "+fmt(b)+" =");
+    } else if(C.lastOp!==null){
+      var x=num(C.cur);result(apply(x,C.lastOp,C.lastB),fmt(x)+" "+SYM[C.lastOp]+" "+fmt(C.lastB)+" =");
+    } else {C.fresh=true;}
+  } else if(a==="%"){
+    var p=num(C.cur);
+    if(C.op!==null){
+      var base=C.acc,o2=C.op,res;
+      if(o2==="+"||o2==="-")res=apply(base,o2,base*p/100);
+      else if(o2==="*")res=base*p/100;
+      else res=p===0?NaN:base/p*100;
+      C.acc=null;C.op=null;C.lastOp=null;
+      result(res,fmt(base)+" "+SYM[o2]+" "+fmt(p)+"% =");
+    } else {result(p/100,null);}
+  } else if(a==="sqrt"){
+    var q=num(C.cur);if(q<0){setErr();}else{result(Math.sqrt(q),"√"+fmt(q)+" =");}
+  } else if(a==="neg"){
+    if(C.cur!=="0"){C.cur=C.cur.charAt(0)==="-"?C.cur.slice(1):"-"+C.cur;}
+  } else if(a==="bs"){
+    if(!C.fresh){C.cur=C.cur.slice(0,-1);if(C.cur===""||C.cur==="-")C.cur="0";}
+  } else if(a==="ce"){
+    C.cur="0";C.fresh=true;C.err=false;
+  } else if(a==="c"){
+    C.cur="0";C.acc=null;C.op=null;C.fresh=true;C.err=false;C.lastOp=null;C.lastB=null;
+  } else if(a==="mplus"||a==="mminus"){
+    if(C.op!==null)press("=");
+    if(C.err)return;
+    var m=C.mem+(a==="mplus"?1:-1)*num(C.cur);var ms=fmt(m);
+    if(ms===null){setErr();}else{C.mem=num(ms);}
+    C.fresh=true;
+  } else if(a==="mrc"){
+    if(C.mrc){C.mem=0;C.mrc=false;toast(L("memClr"));}
+    else{C.cur=fmt(C.mem)||"0";C.fresh=true;C.mrc=true;}
+  }
+  draw();save();
+}
+
+/* ---------------- display ---------------- */
+var disp=$("disp"),ghost=$("ghost"),lcd=$("lcd");
+function draw(){
+  disp.textContent=C.err?"0":C.cur;disp.classList.remove("pre");
+  if(ghost.textContent.length!==MAXD){ghost.textContent=new Array(MAXD+1).join("8");fit(MAXD);}
+  var ixp=$("iX");if(ixp){ixp.textContent="";ixp.className="";}
+  $("iM").className=C.mem!==0?"on":"";
+  $("iE").className=C.err?"on":"";
+  var io=$("iOp");io.textContent=C.op?SYM[C.op]:"";io.className=C.op?"on":"";
+}
+function fit(len){
+  len=Math.max(MAXD,len||MAXD);
+  var w=lcd.clientWidth-24, h=lcd.clientHeight-30-(S.mode!=="pocket"?21:0);
+  var size=Math.min(h*0.92, w/(len*0.83));
+  lcd.style.setProperty("--dsz",Math.max(18,Math.floor(size))+"px");
+}
+window.addEventListener("resize",function(){fit(disp.textContent.replace(/\./g,"").length);});
+
+/* ---------------- keypad ---------------- */
+var ICON_BS='<svg viewBox="0 0 24 24"><path d="M9 5h12v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+var KEYS=[
+ ["mrc","MRC","fn"],["mminus","M−","fn"],["mplus","M+","fn"],["sqrt","√","fn"],["/","÷","op"],
+ ["%","%","fn"],["7","7"],["8","8"],["9","9"],["*","×","op"],
+ ["bs",ICON_BS,"fn"],["4","4"],["5","5"],["6","6"],["-","−","op"],
+ ["ce","CE","clr"],["1","1"],["2","2"],["3","3"],["+","+","op"],
+ ["c","C","clr"],["0","0"],[".","."],["neg","+/−","fn"],["=","=","eq"]];
+var ARIA={mrc:"Memory recall, press twice to clear",mminus:"Memory minus",mplus:"Memory plus",sqrt:"Square root","/":"Divide","*":"Multiply","-":"Minus","+":"Plus","%":"Percent",bs:"Delete last digit",ce:"Clear entry",c:"Clear all",".":"Decimal point",neg:"Change sign","=":"Equals"};
+var pad=$("pad"),lastPD=0;
+/* ================= v1.1: calculator modes (scientific, engineering, programmer) ================= */
+var T2={
+ modes:["Modes","حالت‌ها","حالتونه"],
+ calcs:["Calculators","ماشین حساب‌ها","حساب ماشینونه"],
+ m_pocket:["Pocket","جیبی","جیبي"],d_pocket:["Classic four-function","چهار عمل اصلی","څلور اصلي عملیې"],
+ m_sci:["Scientific","علمی","علمي"],d_sci:["Trig, logs, powers, roots, n!","مثلثات، لوگاریتم، توان، جذر، فاکتوریل","مثلثات، لوګاریتم، توان، جذر، فکتوریل"],
+ m_eng:["Engineering","انجنیری","انجنیري"],d_eng:["SI prefixes, ENG notation, hyperbolic","پیشوندهای SI، نمایش انجنیری، هذلولوی","SI مختاړي، انجنیري ښودنه، هایپربولیک"],
+ m_prog:["Programmer","برنامه‌نویسی","پروګرامر"],d_prog:["HEX, DEC, OCT, BIN and bitwise","مبنای ۱۶، ۱۰، ۸، ۲ و عملیات بیتی","۱۶، ۱۰، ۸، ۲ مبنا او بیټي عملیې"],
+ electrical:["Electrical","برق","برېښنا"],converter:["Conversion","تبدیل","بدلون"],modeTip:["Tap AMINZI or ▦ for Scientific, Engineering, Programmer and tools.","برای حالت علمی، انجنیری، برنامه‌نویسی و ابزارها روی AMINZI یا ▦ بزنید.","د علمي، انجنیري، پروګرامر او وسایلو لپاره پر AMINZI یا ▦ ووهئ."],copyRow:["Tap a result to copy it.","برای کاپی، روی نتیجه بزنید.","د کاپي لپاره پر پایله ووهئ."],everyday:["Everyday","روزمره","ورځني"],
+ err:["Error","خطا","تېروتنه"],
+ tools:["Tools","ابزارها","وسایل"],
+ theme:["Body colour","رنگ بدنه","د بدن رنګ"],calcsTools:["Calculators and tools","ماشین حساب‌ها و ابزارها","حساب ماشینونه او وسایل"],
+ offNote:["Turned-off items are hidden from Modes.","موارد خاموش از حالت‌ها پنهان می‌شوند.","بند شوي توکي له حالتونو پټېږي."],
+ th_green:["Emerald","زمردی","زمردي"],th_graphite:["Graphite","زغالی","سکاره‌يي"],th_navy:["Navy","سرمه‌ای","سرمه‌يي"],th_maroon:["Maroon","عنابی","عنابي"],th_walnut:["Walnut","چارمغزی","غوزي"]
+};
+(function(){for(var k in T2){T.en[k]=T2[k][0];T.fa[k]=T2[k][1];T.ps[k]=T2[k][2];}})();
+function tr(a){if(!a)return "";if(typeof a==="string")return a;return a[S.lang==="fa"?1:S.lang==="ps"?2:0]||a[0];}
+
+var DEF_S={mode:"pocket",drg:"DEG",note:"NORM",base:"DEC",seen:false,theme:"green",off:{}};
+for(var dk in DEF_S){if(!S.hasOwnProperty(dk))S[dk]=(saved.s&&saved.s[dk])||DEF_S[dk];}
+var E={t:[],ans:0,just:false,err:false,sh:false,hyp:false,lastExpr:"",lastV:0,pre:null};
+if(saved.e){E.t=saved.e.t||[];E.ans=+saved.e.ans||0;E.lastV=+saved.e.lastV||0;E.lastExpr=saved.e.lastExpr||"";E.just=!!saved.e.just;}
+var P={t:[],ans:0,just:false,err:false,lastExpr:""};
+if(saved.p){P.t=saved.p.t||[];P.ans=(saved.p.ans|0);P.just=!!saved.p.just;P.lastExpr=saved.p.lastExpr||"";}
+
+/* ---- number formatting ---- */
+function trimNum(m){var s=String(m);if(s.indexOf("e")>=0)s=m.toFixed(9);if(s.indexOf(".")>=0)s=s.replace(/0+$/,"").replace(/\.$/,"");return s;}
+function fmtS(v){
+  if(!isFinite(v))return null;if(v===0)return "0";
+  var a=Math.abs(v);
+  if(a>=1e12||a<1e-9){var ex=Math.floor(Math.log10(a));var m=v/Math.pow(10,ex);m=+m.toPrecision(10);if(Math.abs(m)>=10){m/=10;ex++;}return trimNum(m)+"E"+ex;}
+  return fmt(v);
+}
+var PREF={"12":"T","9":"G","6":"M","3":"k","0":"","-3":"m","-6":"µ","-9":"n","-12":"p","-15":"f"};
+function fmtEng(v){
+  if(!isFinite(v))return null;if(v===0)return {m:"0",p:"",x:0};
+  var a=Math.abs(v),ex=Math.floor(Math.log10(a)/3)*3,m=+(v/Math.pow(10,ex)).toPrecision(10);
+  if(Math.abs(m)>=1000){m=+(m/1000).toPrecision(10);ex+=3;}
+  return {m:trimNum(m),p:PREF[String(ex)],x:ex};
+}
+function engStr(v){var o=fmtEng(v);if(!o)return null;if(o.p===undefined)return o.m+"E"+o.x;return o.m+o.p;}
+
+/* ---- expression engine ---- */
+var SI={T:1e12,G:1e9,M:1e6,k:1e3,m:1e-3,"µ":1e-6,n:1e-9,p:1e-12};
+function isNumT(t){return typeof t==="string"&&/^[0-9.]+(E-?[0-9]*)?$/.test(t);}
+function parseNumT(t){var s=t.replace(/E-?$/,"");if(s===""||s===".")return 0;return parseFloat(s);}
+function toRad(x){return S.drg==="DEG"?x*Math.PI/180:S.drg==="GRAD"?x*Math.PI/200:x;}
+function fromRad(x){return S.drg==="DEG"?x*180/Math.PI:S.drg==="GRAD"?x*200/Math.PI:x;}
+function clean(x){return Math.abs(x)<1e-13?0:x;}
+function gamma(z){if(z<0.5)return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));z-=1;var c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];var x=c[0];for(var i=1;i<9;i++)x+=c[i]/(z+i);var t=z+7.5;return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;}
+function fact(n){if(n<0&&n===Math.floor(n))return NaN;if(n===Math.floor(n)&&n<=170){var r=1;for(var i=2;i<=n;i++)r*=i;return r;}return gamma(n+1);}
+function isInt(x){return x===Math.floor(x);}
+function nPr(n,r){if(!isInt(n)||!isInt(r)||r<0||n<0||r>n)return NaN;var x=1;for(var i=0;i<r;i++)x*=(n-i);return x;}
+function nCr(n,r){if(!isInt(n)||!isInt(r)||r<0||n<0||r>n)return NaN;r=Math.min(r,n-r);var x=1;for(var i=1;i<=r;i++)x=x*(n-r+i)/i;return Math.round(x);}
+function rootN(n,x){if(x<0&&isInt(n)&&Math.abs(n)%2===1)return -Math.pow(-x,1/n);return Math.pow(x,1/n);}
+var FUNCS={
+ "sin(":function(x){return clean(Math.sin(toRad(x)));},
+ "cos(":function(x){return clean(Math.cos(toRad(x)));},
+ "tan(":function(x){var c=Math.cos(toRad(x));if(Math.abs(c)<1e-15)return NaN;return clean(Math.tan(toRad(x)));},
+ "sin⁻¹(":function(x){return fromRad(Math.asin(x));},
+ "cos⁻¹(":function(x){return fromRad(Math.acos(x));},
+ "tan⁻¹(":function(x){return fromRad(Math.atan(x));},
+ "sinh(":function(x){return (Math.exp(x)-Math.exp(-x))/2;},
+ "cosh(":function(x){return (Math.exp(x)+Math.exp(-x))/2;},
+ "tanh(":function(x){var a=Math.exp(2*x);return isFinite(a)?(a-1)/(a+1):1;},
+ "sinh⁻¹(":function(x){return Math.log(x+Math.sqrt(x*x+1));},
+ "cosh⁻¹(":function(x){return x<1?NaN:Math.log(x+Math.sqrt(x*x-1));},
+ "tanh⁻¹(":function(x){return Math.abs(x)>=1?NaN:0.5*Math.log((1+x)/(1-x));},
+ "ln(":function(x){return x<=0?NaN:Math.log(x);},
+ "log(":function(x){return x<=0?NaN:Math.log(x)/Math.LN10;},
+ "e^(":function(x){return Math.exp(x);},
+ "10^(":function(x){return Math.pow(10,x);},
+ "√(":function(x){return x<0?NaN:Math.sqrt(x);},
+ "∛(":function(x){return x<0?-Math.pow(-x,1/3):Math.pow(x,1/3);},
+ "abs(":function(x){return Math.abs(x);}
+};
+var CONSTS={"π":function(){return Math.PI;},"e":function(){return Math.E;},"Ans":function(){return E.ans;}};
+var BIN2={"×":1,"÷":1,"mod":1,"nPr":1,"nCr":1,"root":1};
+function binop(o,a,b){switch(o){case"×":return a*b;case"÷":return b===0?NaN:a/b;case"mod":return b===0?NaN:a-b*Math.floor(a/b);case"nPr":return nPr(a,b);case"nCr":return nCr(a,b);case"root":return rootN(a,b);}return NaN;}
+function sciEval(T0){
+  var i=0;function pk(){return T0[i];}function nx(){return T0[i++];}
+  function starts(t){return t!==undefined&&(isNumT(t)||t==="("||CONSTS[t]!==undefined||FUNCS[t]!==undefined);}
+  function expr(){var v=term();for(;;){var t=pk();if(t==="+"){nx();v=v+term();}else if(t==="−"){nx();v=v-term();}else break;}return v;}
+  function term(){var v=unary();for(;;){var t=pk();if(BIN2[t]){nx();v=binop(t,v,unary());}else if(starts(t)){v=v*unary();}else break;}return v;}
+  function unary(){var t=pk();if(t==="−"){nx();return -unary();}if(t==="+"){nx();return unary();}return power();}
+  function power(){var b=postfix();if(pk()==="^"){nx();return Math.pow(b,unary());}return b;}
+  function postfix(){var v=primary();for(;;){var t=pk();
+    if(t==="!"){nx();v=fact(v);}else if(t==="%"){nx();v=v/100;}else if(t==="²"){nx();v=v*v;}else if(t==="³"){nx();v=v*v*v;}
+    else if(t==="⁻¹"){nx();v=v===0?NaN:1/v;}else if(SI[t]!==undefined){nx();v=v*SI[t];}else break;}return v;}
+  function primary(){var t=nx();if(t===undefined)throw 1;
+    if(isNumT(t))return parseNumT(t);
+    if(t==="("){var v=expr();if(pk()===")")nx();return v;}
+    if(CONSTS[t])return CONSTS[t]();
+    if(FUNCS[t]){var a=expr();if(pk()===")")nx();return FUNCS[t](a);}
+    throw 1;}
+  var v=expr();if(i<T0.length)throw 1;return v;
+}
+var DISP={"+":" + ","−":" − ","×":" × ","÷":" ÷ ","mod":" mod ","nPr":" P ","nCr":" C ","root":" ˣ√ "};
+function renderSci(T0){var s="";for(var i=0;i<T0.length;i++){var t=T0[i];s+=(DISP[t]!==undefined)?DISP[t]:t;}return s.replace(/^ /,"").replace(/ {2,}/g," ");}
+
+/* ---- scientific / engineering key handling ---- */
+var FMAP={sin:"sin(",cos:"cos(",tan:"tan(",asin:"sin⁻¹(",acos:"cos⁻¹(",atan:"tan⁻¹(",ln:"ln(",log:"log(",exp:"e^(",p10:"10^(",sqrt:"√(",cbrt:"∛(",abs:"abs("};
+var OPMAP={"+":"+","−":"−","×":"×","÷":"÷","^":"^",mod:"mod",npr:"nPr",ncr:"nCr",root:"root"};
+var POSTMAP={"!":"!","%":"%",sq:"²",cube:"³",inv:"⁻¹",T:"T",G:"G",M:"M",k:"k",m:"m","µ":"µ",n:"n",p:"p"};
+var CMAP={pi:"π",e:"e",ans:"Ans"};
+function isBinTok(t){return t==="+"||t==="−"||t==="×"||t==="÷"||t==="^"||BIN2[t];}
+function sciPreview(){
+  E.pre=null;if(!E.t.length)return;
+  try{var v=sciEval(E.t);if(isFinite(v))E.pre=v;}catch(x){}
+}
+function sciPress(a,alt){
+  var t=E.t;
+  if(a==="2nd"){E.sh=!E.sh;relabel();drawMode();return;}
+  if(a==="hyp"){E.hyp=!E.hyp;relabel();drawMode();return;}
+  if(a==="drg"){S.drg=S.drg==="DEG"?"RAD":S.drg==="RAD"?"GRAD":"DEG";relabel();sciPreview();drawMode();save();return;}
+  if(a==="note"){S.note=S.note==="ENG"?"NORM":"ENG";relabel();drawMode();save();return;}
+  if(E.sh&&alt){a=alt;}
+  if(E.sh){E.sh=false;relabel();}
+  if(E.err){E.err=false;if(a!=="ac"&&a!=="bs"){E.t=[];t=E.t;}else{E.t=[];E.just=false;E.pre=null;drawMode();save();return;}}
+  if(a==="ac"){E.t=[];E.just=false;E.pre=null;E.lastExpr="";E.lastV=0;drawMode();save();return;}
+  if(a==="bs"){
+    if(E.just){E.just=false;E.t=[];E.lastExpr="";}
+    else if(t.length){var l=t[t.length-1];if(isNumT(l)&&l.length>1)t[t.length-1]=l.slice(0,-1);else t.pop();}
+    sciPreview();drawMode();save();return;
+  }
+  if(a==="="){
+    if(!t.length)return;
+    var v;try{v=sciEval(t);}catch(x){v=NaN;}
+    if(!isFinite(v)){E.err=true;E.pre=null;drawMode();save();return;}
+    var shown=S.mode==="eng"&&S.note==="ENG"?engStr(v):fmtS(v);
+    if(shown===null){E.err=true;drawMode();return;}
+    E.lastExpr=renderSci(t)+" =";E.ans=v;E.lastV=v;
+    H.push({e:E.lastExpr,r:shown,v:v});if(H.length>300)H.splice(0,H.length-300);renderHist();
+    E.t=[];E.just=true;E.pre=null;drawMode();save();return;
+  }
+  var last=t[t.length-1];
+  var isOpLike=OPMAP[a]!==undefined||POSTMAP[a]!==undefined;
+  if(E.just){E.just=false;E.lastExpr="";if(isOpLike)t.push("Ans");last=t[t.length-1];}
+  if(/^[0-9]$/.test(a)||a==="."){
+    if(isNumT(last)&&last.length<18){
+      if(a==="."){if(last.indexOf(".")<0&&last.indexOf("E")<0)t[t.length-1]=last+".";}
+      else t[t.length-1]=(last==="0"?"":last)+a;
+    } else t.push(a==="."?"0.":a);
+  } else if(a==="ee"){
+    if(isNumT(last)){if(last.indexOf("E")<0)t[t.length-1]=last+"E";}else t.push("1E");
+  } else if(OPMAP[a]!==undefined){
+    var op=OPMAP[a];
+    if(op==="−"&&isNumT(last)&&/E$/.test(last)){t[t.length-1]=last+"-";}
+    else if(isBinTok(last)&&op!=="−"){t[t.length-1]=op;}
+    else{if(!t.length&&op!=="−")t.push("Ans");t.push(op);}
+  } else if(POSTMAP[a]!==undefined){
+    if(!t.length||isBinTok(last)||last==="(")t.push("Ans");t.push(POSTMAP[a]);
+  } else if(FMAP[a]!==undefined){
+    var f=FMAP[a];
+    if(E.hyp&&/^(a?)(sin|cos|tan)$/.test(a)){f=(a.charAt(0)==="a"?a.slice(1)+"h⁻¹(":a+"h(");E.hyp=false;relabel();}
+    t.push(f);
+  } else if(a==="("||a===")"){t.push(a);}
+  else if(CMAP[a]!==undefined){t.push(CMAP[a]);}
+  else if(a==="neg"){t.push("−");}
+  if(t.length>120)t.splice(120);
+  sciPreview();drawMode();save();
+}
+
+/* ---- programmer (32-bit) ---- */
+var BASES={HEX:16,DEC:10,OCT:8,BIN:2};
+function pStr(v,b){b=b||S.base;if(b==="DEC")return String(v|0);return ((v>>>0).toString(BASES[b])).toUpperCase();}
+function progEval(T0){
+  var i=0;function pk(){return T0[i];}function nx(){return T0[i++];}
+  function or(){var v=xor();while(pk()==="OR"){nx();v=(v|xor());}return v;}
+  function xor(){var v=and();while(pk()==="XOR"){nx();v=(v^and());}return v;}
+  function and(){var v=sh();while(pk()==="AND"){nx();v=(v&sh());}return v;}
+  function sh(){var v=add();for(;;){var t=pk();if(t==="<<"){nx();v=(v<<(add()&31));}else if(t===">>"){nx();v=(v>>(add()&31));}else break;}return v;}
+  function add(){var v=mul();for(;;){var t=pk();if(t==="+"){nx();v=(v+mul())|0;}else if(t==="−"){nx();v=(v-mul())|0;}else break;}return v;}
+  function mul(){var v=un();for(;;){var t=pk();if(t==="×"){nx();v=Math.imul(v,un());}else if(t==="÷"){nx();var b=un();if(b===0)throw 2;v=(v/b)|0;}else if(t==="mod"){nx();var c=un();if(c===0)throw 2;v=(v%c)|0;}else break;}return v;}
+  function un(){var t=pk();if(t==="NOT"){nx();return ~un();}if(t==="−"){nx();return (-un())|0;}return prim();}
+  function prim(){var t=nx();if(t===undefined)throw 1;if(typeof t==="object")return t.n|0;if(t==="("){var v=or();if(pk()===")")nx();return v;}throw 1;}
+  var v=or();if(i<T0.length)throw 1;return v|0;
+}
+var PDISP={"+":" + ","−":" − ","×":" × ","÷":" ÷ ","mod":" mod ","AND":" AND ","OR":" OR ","XOR":" XOR ","NOT":"NOT ","<<":" << ",">>":" >> "};
+function renderProg(T0){var s="";for(var i=0;i<T0.length;i++){var t=T0[i];s+=typeof t==="object"?pStr(t.n):(PDISP[t]!==undefined?PDISP[t]:t);}return s.replace(/^ /,"");}
+function progPress(a){
+  var t=P.t,base=BASES[S.base];
+  if(BASES[a.toUpperCase()]&&/^(hex|dec|oct|bin)$/.test(a)){S.base=a.toUpperCase();relabel();drawMode();save();return;}
+  if(P.err){P.err=false;P.t=[];t=P.t;if(a==="ac"||a==="bs"){drawMode();return;}}
+  if(a==="ac"){P.t=[];P.just=false;P.lastExpr="";drawMode();save();return;}
+  var last=t[t.length-1];
+  if(a==="bs"){
+    if(P.just){P.just=false;P.t=[];P.lastExpr="";}
+    else if(last!==undefined){if(typeof last==="object"){var s=pStr(last.n);if(s.length<=1||(S.base==="DEC"&&/^-\d$/.test(s)))t.pop();else last.n=S.base==="DEC"?((last.n/10)|0):(((last.n>>>0)/base)>>>0)|0;}else t.pop();}
+    drawMode();save();return;
+  }
+  if(a==="="){
+    if(!t.length)return;var v;
+    try{v=progEval(t);}catch(x){P.err=true;drawMode();return;}
+    P.lastExpr=renderProg(t)+" =";P.ans=v;
+    H.push({e:P.lastExpr,r:S.base+" "+pStr(v),v:v});if(H.length>300)H.splice(0,H.length-300);renderHist();
+    P.t=[{n:v}];P.just=true;drawMode();save();return;
+  }
+  var d=parseInt(a,16);
+  if(a.length===1&&!isNaN(d)){
+    if(d>=base)return;
+    if(P.just){P.just=false;P.t=[];t=P.t;last=undefined;P.lastExpr="";}
+    if(last&&typeof last==="object"){
+      var cur=S.base==="DEC"?Math.abs(last.n):(last.n>>>0);var nv=cur*base+d;
+      if(S.base==="DEC"?nv>2147483647:nv>4294967295)return;
+      last.n=(S.base==="DEC"&&last.n<0)?-nv|0:nv|0;
+    } else t.push({n:d});
+  } else {
+    var map={and:"AND",or:"OR",xor:"XOR",not:"NOT",shl:"<<",shr:">>",mod:"mod","+":"+","−":"−","×":"×","÷":"÷","(":"(",")":")"};
+    var op=map[a];if(!op)return;
+    if(P.just){P.just=false;P.lastExpr="";}
+    var binP=function(x){return x==="AND"||x==="OR"||x==="XOR"||x==="<<"||x===">>"||x==="mod"||x==="+"||x==="×"||x==="÷"||x==="−";};
+    if(binP(op)&&op!=="−"&&binP(last))t[t.length-1]=op;else t.push(op);
+  }
+  drawMode();save();
+}
+
+/* ---- keypads ---- */
+var KEYSETS={
+ sci:[["2nd","2nd","fn sh"],["drg","DEG","fn"],["sin","sin","fn","asin","sin⁻¹"],["cos","cos","fn","acos","cos⁻¹"],["tan","tan","fn","atan","tan⁻¹"],
+  ["sq","x<sup>2</sup>","fn","cube","x<sup>3</sup>"],["^","x<sup>y</sup>","fn","root","<sup>x</sup>√y"],["sqrt","√","fn","cbrt","∛"],["ln","ln","fn","exp","e<sup>x</sup>"],["log","log","fn","p10","10<sup>x</sup>"],
+  ["(","(","fn","abs","|x|"],[")",")","fn","mod","mod"],["inv","1/x","fn","npr","nPr"],["!","n!","fn","ncr","nCr"],["pi","π","fn","e","e"],
+  ["7","7"],["8","8"],["9","9"],["bs",ICON_BS,"fn"],["ac","AC","clr"],
+  ["4","4"],["5","5"],["6","6"],["×","×","op"],["÷","÷","op"],
+  ["1","1"],["2","2"],["3","3"],["+","+","op"],["−","−","op"],
+  ["0","0"],[".","."],["ee","EXP","fn","%","%"],["ans","Ans","fn","neg","(−)"],["=","=","eq"]],
+ eng:[["2nd","2nd","fn sh"],["hyp","HYP","fn"],["sin","sin","fn","asin","sin⁻¹"],["cos","cos","fn","acos","cos⁻¹"],["tan","tan","fn","atan","tan⁻¹"],
+  ["drg","DEG","fn"],["^","x<sup>y</sup>","fn","root","<sup>x</sup>√y"],["sqrt","√","fn","cbrt","∛"],["ln","ln","fn","exp","e<sup>x</sup>"],["log","log","fn","p10","10<sup>x</sup>"],
+  ["k","k","fn si","T","T"],["M","M","fn si","G","G"],["m","m","fn si","µ","µ"],["n","n","fn si","p","p"],["note","ENG","fn"],
+  ["(","(","fn","abs","|x|"],[")",")","fn","mod","mod"],["sq","x<sup>2</sup>","fn","inv","1/x"],["pi","π","fn","e","e"],["ee","EXP","fn","%","%"],
+  ["7","7"],["8","8"],["9","9"],["bs",ICON_BS,"fn"],["ac","AC","clr"],
+  ["4","4"],["5","5"],["6","6"],["×","×","op"],["÷","÷","op"],
+  ["1","1"],["2","2"],["3","3"],["+","+","op"],["−","−","op"],
+  ["0","0"],[".","."],["!","n!","fn","ncr","nCr"],["ans","Ans","fn","neg","(−)"],["=","=","eq"]],
+ prog:[["hex","HEX","fn bs-k"],["dec","DEC","fn bs-k"],["oct","OCT","fn bs-k"],["bin","BIN","fn bs-k"],["bs",ICON_BS,"fn"],["ac","AC","clr"],
+  ["A","A"],["B","B"],["C","C"],["and","AND","fn"],["or","OR","fn"],["xor","XOR","fn"],
+  ["D","D"],["E","E"],["F","F"],["not","NOT","fn"],["shl","&lt;&lt;","fn"],["shr","&gt;&gt;","fn"],
+  ["7","7"],["8","8"],["9","9"],["(","(","fn"],[")",")","fn"],["÷","÷","op"],
+  ["4","4"],["5","5"],["6","6"],["mod","mod","fn"],["−","−","op"],["×","×","op"],
+  ["1","1"],["2","2"],["3","3"],["0","0"],["+","+","op"],["=","=","eq"]]
+};
+var MODE_SUB={pocket:"POCKET · 12 DIGITS",sci:"SCIENTIFIC · 12 DIGITS",eng:"ENGINEERING · SI",prog:"PROGRAMMER · 32-BIT"};
+function buildPad(){
+  var set=S.mode==="pocket"?KEYS:KEYSETS[S.mode];
+  pad.className="pad"+(S.mode==="pocket"?"":" "+S.mode+" dense");
+  pad.innerHTML="";
+  set.forEach(function(k){
+    var b=document.createElement("button");b.className="k"+(k[2]?" "+k[2]:"")+(k[3]?" dual":"");b.dataset.a=k[0];
+    b.innerHTML=(k[3]?'<span class="a2">'+k[4]+'</span>':'')+'<span class="lb">'+k[1]+'</span>';
+    if(k[3]){b.dataset.a2=k[3];b.dataset.l1=k[1];b.dataset.l2=k[4];}
+    b.setAttribute("aria-label",(ARIA[k[0]]||k[0]).replace(/<[^>]+>/g,""));pad.appendChild(b);
+  });
+  $("brandSub").textContent=MODE_SUB[S.mode];
+  lcd.classList.toggle("x",S.mode!=="pocket");
+  relabel();fit();drawMode();
+}
+function relabel(){
+  if(S.mode==="pocket")return;
+  pad.classList.toggle("shifted",E.sh);
+  Array.prototype.forEach.call(pad.children,function(b){
+    var a=b.dataset.a;
+    if(b.dataset.a2&&/^(sin|cos|tan)$/.test(a)){
+      var hy=S.mode==="eng"&&E.hyp;
+      b.querySelector(".lb").textContent=hy?a+"h":a;b.querySelector(".a2").textContent=hy?a+"h⁻¹":a+"⁻¹";
+    }
+    if(a==="2nd")b.classList.toggle("on",E.sh);
+    if(a==="hyp")b.classList.toggle("on",E.hyp);
+    if(a==="drg")b.querySelector(".lb").textContent=S.drg==="GRAD"?"GRA":S.drg;
+    if(a==="note"){b.querySelector(".lb").textContent=S.note==="ENG"?"ENG":"NORM";b.classList.toggle("on",S.note==="ENG");}
+    if(S.mode==="prog"){
+      if(/^(hex|dec|oct|bin)$/.test(a))b.classList.toggle("on",a.toUpperCase()===S.base);
+      if(/^[0-9A-F]$/.test(a))b.classList.toggle("off",parseInt(a,16)>=BASES[S.base]);
+    }
+  });
+}
+var exprT=$("exprT");
+function setDigits(s,dim){
+  disp.textContent=s;disp.classList.toggle("pre",!!dim);
+  var n=s.replace(/\./g,"").length;
+  var len=Math.max(MAXD,n);
+  ghost.textContent=new Array(len+1).join("8");
+  fit(len);
+}
+function drawMode(){
+  if(S.mode==="pocket"){draw();return;}
+  $("iM").className="";$("iOp").textContent="";$("iOp").className="";
+  var ix=$("iX");
+  if(S.mode==="prog"){
+    $("iE").className=P.err?"on":"";
+    ix.textContent=S.base;ix.className="on";
+    var v=null,last=P.t[P.t.length-1];
+    if(P.just)v=P.ans;else if(last&&typeof last==="object")v=last.n;
+    exprT.textContent=P.err?L("err"):(P.just?(P.lastExpr+"  "+["HEX","DEC","OCT","BIN"].filter(function(b){return b!==S.base;}).map(function(b){return b+" "+pStr(P.ans,b);}).join(" · ")):renderProg(P.t));
+    setDigits(P.err?"0":(v===null?"0":pStr(v)),false);
+    return;
+  }
+  $("iE").className=E.err?"on":"";
+  var tags=[S.drg==="GRAD"?"GRA":S.drg];if(E.sh)tags.push("2nd");if(E.hyp)tags.push("HYP");
+  var v2=E.just?E.lastV:E.pre,dim=!E.just;
+  var digits="0";
+  if(E.err){exprT.textContent=L("err");digits="0";}
+  else{
+    exprT.textContent=E.just?E.lastExpr:renderSci(E.t);
+    if(v2!==null&&v2!==undefined){
+      if(S.mode==="eng"&&S.note==="ENG"){var o=fmtEng(v2);if(o){if(o.p===undefined){digits=o.m+"E"+o.x;}else{digits=o.m;if(o.x!==0)tags.push("×10^"+o.x+(o.p?" ("+o.p+")":""));}}}
+      else{digits=fmtS(v2)||"0";}
+    } else if(!E.t.length){digits="0";dim=false;}
+    else{var lt=E.t[E.t.length-1];digits=isNumT(lt)?lt.replace(/E-?$/,""):(E.pre===null&&E.t.length?"":"0");if(isNumT(lt))dim=false;}
+  }
+  if(S.mode==="eng"&&S.note==="ENG")tags.push("ENG");
+  ix.textContent=tags.join("  ");ix.className="on";
+  setDigits(digits||"0",dim&&!E.err);
+}
+function modePress(a,alt){if(S.mode==="prog")progPress(a);else sciPress(a,alt);}
+function curCopy(){
+  if(S.mode==="pocket")return C.err?"0":C.cur;
+  if(S.mode==="prog"){var last=P.t[P.t.length-1];return P.just?pStr(P.ans):(last&&typeof last==="object"?pStr(last.n):"0");}
+  var v=E.just?E.lastV:E.pre;if(v===null||v===undefined)return "0";return String(+v.toPrecision(12));
+}
+
+function fire(btn){
+  beep();haptic();
+  if(S.mode==="pocket")press(btn.dataset.a);else modePress(btn.dataset.a,btn.dataset.a2);
+}
+pad.addEventListener("pointerdown",function(e){
+  var b=e.target.closest(".k");if(!b)return;e.preventDefault();lastPD=Date.now();
+  b.classList.add("down");fire(b);
+  var up=function(){b.classList.remove("down");};
+  setTimeout(up,140);
+});
+pad.addEventListener("pointerup",function(e){var b=e.target.closest(".k");if(b)b.classList.remove("down");});
+pad.addEventListener("click",function(e){var b=e.target.closest(".k");if(!b)return;if(Date.now()-lastPD<700)return;fire(b);});
+pad.addEventListener("contextmenu",function(e){e.preventDefault();});
+
+document.addEventListener("keydown",function(e){
+  if(open)return;
+  if(S.mode!=="pocket"){
+    var km={"Enter":"=","=":"=","Backspace":"bs","Escape":"ac","*":"×","x":"×","/":"÷","-":"−","+":"+","^":"^","(":"(",")":")",".":".","!":"!","%":"%"},ka=km[e.key]||(/^[0-9]$/.test(e.key)?e.key:(S.mode==="prog"&&/^[a-fA-F]$/.test(e.key)?e.key.toUpperCase():null));
+    if(ka){e.preventDefault();beep();modePress(ka);}
+    return;
+  }
+  var m={"Enter":"=","=":"=","Backspace":"bs","Escape":"c","Delete":"ce","x":"*","X":"*"},a=m[e.key]||e.key;
+  if(/^[0-9.+\-*/%=]$/.test(a)||a==="bs"||a==="c"||a==="ce"){
+    e.preventDefault();var b=pad.querySelector('[data-a="'+(a==="="?"=":a)+'"]');
+    if(b){b.classList.add("down");setTimeout(function(){b.classList.remove("down");},110);}
+    beep();press(a);
+  }
+});
+
+/* tap display = copy */
+lcd.addEventListener("click",function(){
+  var v=curCopy();
+  if(NATIVE&&NATIVE.copyText){try{NATIVE.copyText(v);}catch(e){}}
+  else if(navigator.clipboard){navigator.clipboard.writeText(v).catch(function(){});}
+  lcd.classList.add("flash");setTimeout(function(){lcd.classList.remove("flash");},90);
+  toast(L("copied")+" · "+v);
+});
+
+/* ---------------- toast ---------------- */
+var tT=null,tFn=null;
+function toast(msg,act,fn){
+  $("tMsg").textContent=msg;var b=$("tAct");b.textContent=act||"";b.style.display=act?"":"none";tFn=fn||null;
+  $("toast").classList.add("on");clearTimeout(tT);tT=setTimeout(function(){$("toast").classList.remove("on");tFn=null;},act?5000:1800);
+}
+$("tAct").addEventListener("click",function(){var f=tFn;$("toast").classList.remove("on");tFn=null;if(f)f();});
+
+/* ---------------- sheets + hash routing (Back closes) ---------------- */
+var open=null;
+var SHEETS={hist:$("sHist"),set:$("sSet"),mode:$("sMode"),page:$("sPage")};
+function route(){
+  var h=location.hash.replace("#","");
+  var parts=h.split("/"),name=parts[0];
+  var want=null;
+  var parent="set";
+  if(name==="hist")want="hist";else if(name==="set")want="set";else if(name==="mode")want="mode";
+  else if(name==="tool"&&TOOLS[parts[1]]){want="page";parent="mode";}
+  else if(name==="page"&&(PAGES[parts[1]]||parts[1]==="licenses"))want="page";
+  for(var k in SHEETS){var on=(k===want)||(want==="page"&&k===parent);SHEETS[k].classList.toggle("on",on);SHEETS[k].setAttribute("aria-hidden",on?"false":"true");}
+  if(want==="mode")renderModes();
+  if(want==="page"){if(name==="tool")renderTool(parts[1]);else{curTool=null;renderPage(parts[1]);}}else curTool=null;
+  $("scrim").classList.toggle("on",!!want);
+  open=want;
+}
+window.addEventListener("hashchange",route);
+function go(h){location.hash=h;}
+function back(){history.back();}
+$("bHist").addEventListener("click",function(){renderHist();go("hist");});
+$("bSet").addEventListener("click",function(){go("set");});
+$("bMode").addEventListener("click",function(){go("mode");});
+$("bBrand").addEventListener("click",function(){go("mode");});
+$("scrim").addEventListener("click",function(){if(open)back();});
+Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){b.addEventListener("click",back);});
+Array.prototype.forEach.call(document.querySelectorAll("[data-page]"),function(b){b.addEventListener("click",function(){go("page/"+b.dataset.page);});});
+
+function renderPage(p){
+  var titles={about:"about",privacy:"privacy",terms:"terms",licenses:"licenses"};
+  $("pTitle").textContent=L(titles[p]||"about");
+  var html=p==="licenses"?licHtml(S.lang):(PAGES[p][S.lang]||PAGES[p].en).replace(/\{v\}/g,VERSION);
+  $("pBody").innerHTML=html;$("pBody").parentNode.scrollTop=0;
+}
+
+/* ================= v1.1: tools (electrical, converter, everyday) ================= */
+var TKEY="pocketcalc.tools";
+var TV={};try{TV=JSON.parse(localStorage.getItem(TKEY)||"{}")||{};}catch(x){TV={};}
+function saveTV(){try{localStorage.setItem(TKEY,JSON.stringify(TV));}catch(x){}}
+function pnum(s){
+  if(s===undefined||s===null)return NaN;
+  s=String(s).trim();if(s==="")return NaN;
+  s=s.replace(/[۰-۹]/g,function(c){return String(c.charCodeAt(0)-1776);}).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);});
+  s=s.replace(/[٫,]/g,".").replace(/\s/g,"").replace(/^−/,"-");
+  var m=s.match(/^(-?[0-9]*\.?[0-9]+(?:e-?[0-9]+)?)([TGMkmuµnp]?)$/i);
+  if(!m)return NaN;var v=parseFloat(m[1]);var p=m[2];
+  if(p){var mp={T:1e12,G:1e9,M:1e6,k:1e3,K:1e3,m:1e-3,u:1e-6,"µ":1e-6,n:1e-9,p:1e-12};if(mp[p]===undefined)return NaN;v*=mp[p];}
+  return v;
+}
+function nf(v,d){if(v===null||v===undefined||!isFinite(v))return "—";if(d===undefined)d=4;var r=Math.round(v*Math.pow(10,d))/Math.pow(10,d);return r.toLocaleString("en-US",{maximumFractionDigits:d});}
+function si(v,u,sig){if(!isFinite(v))return "—";if(v===0)return "0 "+u;sig=sig||4;var a=Math.abs(v),ex=Math.floor(Math.log10(a)/3)*3;if(ex>12)ex=12;if(ex<-12)ex=-12;var m=+(v/Math.pow(10,ex)).toPrecision(sig);if(Math.abs(m)>=1000&&ex<12){m=+(m/1000).toPrecision(sig);ex+=3;}return trimNum(m)+" "+(PREF[String(ex)]||"")+u;}
+function hm(h){if(!isFinite(h)||h<0)return "—";var t=Math.round(h*60);return Math.floor(t/60)+" h "+("0"+(t%60)).slice(-2)+" min";}
+var LB={
+ V:["Voltage","ولتاژ","ولټاژ"],I:["Current","جریان","جریان"],R:["Resistance","مقاومت","مقاومت"],P:["Power","توان","توان"],
+ any2:["Fill in any two values. The other two are calculated.","هر دو مقدار را وارد کنید؛ دو مقدار دیگر محاسبه می‌شود.","هر دوه ارزښتونه ولیکئ؛ نور دوه حسابېږي."],
+ need2:["Enter exactly two values.","دقیقاً دو مقدار وارد کنید.","یوازې دوه ارزښتونه ولیکئ."],
+ sifx:["Tip: you can type SI prefixes, e.g. 4.7k, 220m, 10u.","رهنمایی: می‌توانید پیشوند بنویسید، مثلاً 4.7k، 220m، 10u.","لارښوونه: مختاړی لیکلی شئ، لکه 4.7k، 220m، 10u."],
+ simpl:["Simplified estimate for guidance only. Follow your local wiring rules and a qualified electrician.","تخمین ساده و فقط برای رهنمایی. از مقررات برق و برقکار مسلکی پیروی کنید.","ساده اټکل یوازې د لارښوونې لپاره. د برېښنا مقرراتو او مسلکي برېښنا کار پیروي وکړئ."]
+};
+var COLORS=[["black","#151515"],["brown","#7a4a21"],["red","#c62828"],["orange","#ef6c00"],["yellow","#f5cf1d"],["green","#2e7d32"],["blue","#1565c0"],["violet","#6a1b9a"],["grey","#8a8a8a"],["white","#f4f4f4"],["gold","#c9a43a"],["silver","#b8bcc2"],["none","#e8d9b5"]];
+var CN={black:["Black","سیاه","تور"],brown:["Brown","قهوه‌ای","نسواري"],red:["Red","سرخ","سور"],orange:["Orange","نارنجی","نارنجي"],yellow:["Yellow","زرد","ژېړ"],green:["Green","سبز","شین"],blue:["Blue","آبی","آبي"],violet:["Violet","بنفش","بنفش"],grey:["Grey","خاکستری","خړ"],white:["White","سفید","سپین"],gold:["Gold","طلایی","طلايي"],silver:["Silver","نقره‌ای","نقره‌يي"],none:["None","هیچ","هېڅ"]};
+function colOpts(list){return list.map(function(c){return [c,CN[c]];});}
+var DIG=["black","brown","red","orange","yellow","green","blue","violet","grey","white"];
+var MULT={black:1,brown:10,red:100,orange:1e3,yellow:1e4,green:1e5,blue:1e6,violet:1e7,grey:1e8,white:1e9,gold:0.1,silver:0.01};
+var TOL={brown:1,red:2,green:0.5,blue:0.25,violet:0.1,grey:0.05,gold:5,silver:10,none:20};
+var E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+function e12up(r){if(!(r>0))return NaN;var ex=Math.floor(Math.log10(r)),b=Math.pow(10,ex);for(var i=0;i<E12.length;i++){if(E12[i]*b>=r*0.9999)return E12[i]*b;}return 10*b;}
+var CABLES=[1,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240];
+
+/* unit converter data: [symbol, factor-to-base, [en,fa,ps]] */
+var UNITS={
+ length:{n:["Length","طول","اوږدوالی"],u:[["mm",1e-3,["millimetre","ملی‌متر","ملي متر"]],["cm",1e-2,["centimetre","سانتی‌متر","سانتي متر"]],["m",1,["metre","متر","متر"]],["km",1e3,["kilometre","کیلومتر","کیلومتر"]],["in",0.0254,["inch","انچ","انچ"]],["ft",0.3048,["foot","فوت","فټ"]],["yd",0.9144,["yard","گز","ګز"]],["mi",1609.344,["mile","میل","میل"]]]},
+ area:{n:["Area","مساحت","مساحت"],u:[["cm²",1e-4,["sq centimetre","سانتی‌متر مربع","مربع سانتي متر"]],["m²",1,["sq metre","متر مربع","مربع متر"]],["ha",1e4,["hectare","هکتار","هکتار"]],["km²",1e6,["sq kilometre","کیلومتر مربع","مربع کیلومتر"]],["ft²",0.09290304,["sq foot","فوت مربع","مربع فټ"]],["acre",4046.8564224,["acre","ایکر","ایکړ"]]]},
+ volume:{n:["Volume","حجم","حجم"],u:[["mL",1e-3,["millilitre","ملی‌لیتر","ملي لیتر"]],["L",1,["litre","لیتر","لیتر"]],["m³",1e3,["cubic metre","متر مکعب","مکعب متر"]],["gal US",3.785411784,["US gallon","گیلن امریکایی","امریکایي ګیلن"]],["gal UK",4.54609,["UK gallon","گیلن برتانوی","برتانوي ګیلن"]],["ft³",28.316846592,["cubic foot","فوت مکعب","مکعب فټ"]]]},
+ mass:{n:["Mass","وزن","وزن"],u:[["g",1e-3,["gram","گرام","ګرام"]],["kg",1,["kilogram","کیلوگرام","کیلوګرام"]],["t",1e3,["tonne","تُن","ټن"]],["oz",0.028349523125,["ounce","اونس","اونس"]],["lb",0.45359237,["pound","پوند","پونډ"]]]},
+ temp:{n:["Temperature","حرارت","تودوخه"],u:[["°C",0,["Celsius","سانتی‌گرید","سانتي ګرېډ"]],["°F",0,["Fahrenheit","فارنهایت","فارنهایټ"]],["K",0,["Kelvin","کلوین","کلوین"]]]},
+ speed:{n:["Speed","سرعت","سرعت"],u:[["m/s",1,["metre/second","متر بر ثانیه","متر په ثانیه"]],["km/h",1/3.6,["km/hour","کیلومتر بر ساعت","کیلومتر په ساعت"]],["mph",0.44704,["mile/hour","میل بر ساعت","میل په ساعت"]],["kn",1852/3600,["knot","گره","غوټه"]]]},
+ pressure:{n:["Pressure","فشار","فشار"],u:[["Pa",1,["pascal","پاسکال","پاسکال"]],["kPa",1e3,["kilopascal","کیلوپاسکال","کیلو پاسکال"]],["bar",1e5,["bar","بار","بار"]],["psi",6894.757293168,["psi","psi","psi"]],["atm",101325,["atmosphere","اتمسفیر","اتموسفیر"]],["mmHg",133.322387415,["mm of mercury","ملی‌متر سیماب","ملي متر سیماب"]]]},
+ energy:{n:["Energy","انرژی","انرژي"],u:[["J",1,["joule","ژول","ژول"]],["kJ",1e3,["kilojoule","کیلوژول","کیلو ژول"]],["cal",4.184,["calorie","کالوری","کالوري"]],["kcal",4184,["kilocalorie","کیلوکالوری","کیلو کالوري"]],["Wh",3600,["watt-hour","وات ساعت","واټ ساعت"]],["kWh",3.6e6,["kilowatt-hour","کیلووات ساعت","کیلو واټ ساعت"]]]},
+ power:{n:["Power","توان","توان"],u:[["W",1,["watt","وات","واټ"]],["kW",1e3,["kilowatt","کیلووات","کیلو واټ"]],["hp",745.69987158227,["horsepower","اسپ قوه","آس قوه"]],["PS",735.49875,["metric hp","اسپ قوهٔ متریک","متریک آس قوه"]]]},
+ data:{n:["Data","معلومات","معلومات"],u:[["bit",0.125,["bit","بیت","بیټ"]],["B",1,["byte","بایت","بایټ"]],["KB",1e3,["kilobyte","کیلوبایت","کیلو بایټ"]],["MB",1e6,["megabyte","میگابایت","میګا بایټ"]],["GB",1e9,["gigabyte","گیگابایت","ګیګا بایټ"]],["KiB",1024,["kibibyte","کیبی‌بایت","کیبي بایټ"]],["MiB",1048576,["mebibyte","مبی‌بایت","مېبي بایټ"]],["GiB",1073741824,["gibibyte","گیبی‌بایت","ګیبي بایټ"]]]},
+ time:{n:["Time","زمان","وخت"],u:[["s",1,["second","ثانیه","ثانیه"]],["min",60,["minute","دقیقه","دقیقه"]],["h",3600,["hour","ساعت","ساعت"]],["day",86400,["day","روز","ورځ"]],["week",604800,["week","هفته","اونۍ"]]]},
+ angle:{n:["Angle","زاویه","زاویه"],u:[["°",1,["degree","درجه","درجه"]],["rad",180/Math.PI,["radian","رادیان","راډیان"]],["grad",0.9,["gradian","گراد","ګراد"]]]}
+};
+function tempTo(v,from,to){var c=from==="°C"?v:from==="°F"?(v-32)*5/9:v-273.15;return to==="°C"?c:to==="°F"?c*9/5+32:c+273.15;}
+
+/* tool definitions */
+var TOOLS={
+ ohm:{g:"electrical",t:["Ohm's law and power","قانون اوم و توان","د اوم قانون او توان"],hint:[LB.any2,LB.sifx],
+  f:[{id:"V",l:LB.V,u:"V"},{id:"I",l:LB.I,u:"A"},{id:"R",l:LB.R,u:"Ω"},{id:"P",l:LB.P,u:"W"}],
+  calc:function(v){
+    var k=["V","I","R","P"].filter(function(x){return isFinite(v[x]);});
+    if(k.length!==2)return {msg:tr(LB.need2)};
+    var V=v.V,I=v.I,R=v.R,P=v.P,s=k.join("");
+    if(s==="VI"){R=V/I;P=V*I;}else if(s==="VR"){I=V/R;P=V*V/R;}else if(s==="VP"){I=P/V;R=V*V/P;}
+    else if(s==="IR"){V=I*R;P=I*I*R;}else if(s==="IP"){V=P/I;R=P/(I*I);}else if(s==="RP"){V=Math.sqrt(P*R);I=Math.sqrt(P/R);}
+    return {rows:[[LB.V,si(V,"V")],[LB.I,si(I,"A")],[LB.R,si(R,"Ω")],[LB.P,si(P,"W")]]};
+  }},
+ color:{g:"electrical",t:["Resistor colour code","کود رنگ مقاومت","د مقاومت د رنګ کوډ"],
+  f:[{id:"bands",l:["Bands","تعداد نوار","د پټیو شمېر"],t:"s",o:[["4",["4 bands","۴ نوار","۴ پټۍ"]],["5",["5 bands","۵ نوار","۵ پټۍ"]]],d:"4",rebuild:1},
+     {id:"b1",l:["Band 1","نوار ۱","پټۍ ۱"],t:"s",o:colOpts(DIG.slice(1)),d:"brown"},
+     {id:"b2",l:["Band 2","نوار ۲","پټۍ ۲"],t:"s",o:colOpts(DIG),d:"black"},
+     {id:"b3",l:["Band 3","نوار ۳","پټۍ ۳"],t:"s",o:colOpts(DIG),d:"black",show:function(v){return v.bands==="5";}},
+     {id:"mu",l:["Multiplier","ضریب","ضریب"],t:"s",o:colOpts(["black","brown","red","orange","yellow","green","blue","violet","grey","white","gold","silver"]),d:"red"},
+     {id:"to",l:["Tolerance","تلورانس","زغم"],t:"s",o:colOpts(["brown","red","green","blue","violet","grey","gold","silver","none"]),d:"gold"}],
+  calc:function(n0,v){
+    var dg=[v.b1,v.b2];if(v.bands==="5")dg.push(v.b3);
+    var n=0;dg.forEach(function(c){n=n*10+DIG.indexOf(c);});
+    var R=n*MULT[v.mu],t=TOL[v.to];
+    var cols=dg.concat([v.mu,v.to]);
+    var svg='<svg class="viz" viewBox="0 0 320 80" aria-hidden="true"><rect x="0" y="37" width="320" height="6" fill="#9aa39a"/><rect x="60" y="12" width="200" height="56" rx="0" fill="#e8d9b5" stroke="#6f6248"/>';
+    var xs=v.bands==="5"?[82,108,134,160,226]:[86,116,146,176,226];
+    cols.forEach(function(c,i){var hex=COLORS.filter(function(x){return x[0]===c;})[0][1];svg+='<rect x="'+xs[i]+'" y="12" width="14" height="56" fill="'+hex+'" stroke="rgba(0,0,0,.25)"/>';});
+    svg+='</svg>';
+    return {pre:svg,rows:[[LB.R,si(R,"Ω",4)],[["Tolerance","تلورانس","زغم"],"± "+t+" %"],[["Range","محدوده","حد"],si(R*(1-t/100),"Ω",4)+" – "+si(R*(1+t/100),"Ω",4)]]};
+  }},
+ serpar:{g:"electrical",t:["Series and parallel","سری و موازی","لړۍ او موازي"],hint:[["Separate values with spaces or semicolons. SI prefixes allowed, e.g. 4.7k 10k 22k.","مقادیر را با فاصله یا ; جدا کنید. پیشوند مجاز است، مثلاً 4.7k 10k 22k.","ارزښتونه په تشه یا ; جلا کړئ. مختاړی روا دی، لکه 4.7k 10k 22k."]],
+  f:[{id:"kind",l:["Component","قطعه","پرزه"],t:"s",o:[["R",["Resistors (Ω)","مقاومت‌ها (Ω)","مقاومتونه (Ω)"]],["C",["Capacitors (F)","خازن‌ها (F)","خازنونه (F)"]],["L",["Inductors (H)","سلف‌ها (H)","انډکټرونه (H)"]]],d:"R"},
+     {id:"list",l:["Values","مقادیر","ارزښتونه"],t:"txt",d:"100 220 470"}],
+  calc:function(v,raw){
+    var u={R:"Ω",C:"F",L:"H"}[raw.kind];
+    var vals=String(raw.list||"").split(/[\s;]+/).map(pnum).filter(function(x){return isFinite(x)&&x>0;});
+    if(!vals.length)return {msg:"—"};
+    var sum=0,inv=0;vals.forEach(function(x){sum+=x;inv+=1/x;});
+    var ser=raw.kind==="C"?1/inv:sum,par=raw.kind==="C"?sum:1/inv;
+    return {rows:[[["Count","تعداد","شمېر"],String(vals.length)],[["Series","سری","لړۍ"],si(ser,u)],[["Parallel","موازی","موازي"],si(par,u)]]};
+  }},
+ divider:{g:"electrical",t:["Voltage divider","تقسیم‌کنندهٔ ولتاژ","د ولټاژ وېشونکی"],hint:[LB.sifx],
+  f:[{id:"vin",l:["Input voltage","ولتاژ ورودی","ننوتونکی ولټاژ"],u:"V",d:"12"},{id:"r1",l:["R1 (top)","R1 (بالا)","R1 (پورته)"],u:"Ω",d:"10k"},{id:"r2",l:["R2 (bottom)","R2 (پایین)","R2 (ښکته)"],u:"Ω",d:"4.7k"}],
+  calc:function(v){var vo=v.vin*v.r2/(v.r1+v.r2),i=v.vin/(v.r1+v.r2);
+    return {rows:[[["Output voltage","ولتاژ خروجی","وتونکی ولټاژ"],si(vo,"V")],[LB.I,si(i,"A")],[["Ratio","نسبت","نسبت"],nf(v.r2/(v.r1+v.r2),4)]]};}},
+ led:{g:"electrical",t:["LED resistor","مقاومت LED","د LED مقاومت"],
+  f:[{id:"vs",l:["Supply voltage","ولتاژ منبع","د سرچینې ولټاژ"],u:"V",d:"12"},{id:"vf",l:["LED forward voltage","ولتاژ LED","د LED ولټاژ"],u:"V",d:"2"},{id:"ma",l:["LED current","جریان LED","د LED جریان"],u:"mA",d:"20"},{id:"n",l:["LEDs in series","LED های سری","په لړۍ کې LED"],d:"1"}],
+  calc:function(v){var n=isFinite(v.n)&&v.n>0?Math.round(v.n):1,dv=v.vs-v.vf*n,i=v.ma/1000;
+    if(!(dv>0))return {msg:["Supply voltage must be higher than the LED voltage.","ولتاژ منبع باید از ولتاژ LED بیشتر باشد.","د سرچینې ولټاژ باید د LED تر ولټاژ زیات وي."]};
+    var r=dv/i,rs=e12up(r),p=i*i*rs,w=[0.125,0.25,0.5,1,2,5].filter(function(x){return x>=2*p;})[0]||10;
+    return {rows:[[["Exact resistor","مقاومت دقیق","دقیق مقاومت"],si(r,"Ω")],[["Nearest standard (E12)","نزدیک‌ترین معیاری (E12)","نږدې معیاري (E12)"],si(rs,"Ω")],[["Power in resistor","توان مقاومت","په مقاومت کې توان"],si(p,"W")],[["Use a resistor rated","توان پیشنهادی","وړاندیز شوی توان"],w+" W"]]};}},
+ acpower:{g:"electrical",t:["Power and current (AC)","توان و جریان (AC)","توان او جریان (AC)"],hint:[["Fill in power OR current. Typical: 230 V single-phase, 400 V three-phase.","توان یا جریان را وارد کنید. معمول: ۲۳۰ ولت یک‌فاز، ۴۰۰ ولت سه‌فاز.","توان یا جریان ولیکئ. عام: ۲۳۰ ولټ یو فاز، ۴۰۰ ولټ درې فاز."]],
+  f:[{id:"ph",l:["System","سیستم","سیستم"],t:"s",o:[["1",["Single-phase","یک‌فاز","یو فاز"]],["3",["Three-phase","سه‌فاز","درې فاز"]]],d:"1"},{id:"v",l:LB.V,u:"V",d:"230"},{id:"pf",l:["Power factor","ضریب توان","د توان ضریب"],d:"0.9"},{id:"kw",l:LB.P,u:"kW"},{id:"a",l:LB.I,u:"A"}],
+  calc:function(v,raw){var k=raw.ph==="3"?Math.sqrt(3):1,pf=isFinite(v.pf)&&v.pf>0&&v.pf<=1?v.pf:1,kw,a;
+    if(isFinite(v.kw)){kw=v.kw;a=kw*1000/(k*v.v*pf);}else if(isFinite(v.a)){a=v.a;kw=k*v.v*a*pf/1000;}else return {msg:"—"};
+    return {rows:[[LB.I,nf(a,2)+" A"],[["Real power","توان حقیقی","حقیقي توان"],nf(kw,3)+" kW"],[["Apparent power","توان ظاهری","ظاهري توان"],nf(kw/pf,3)+" kVA"]]};}},
+ vdrop:{g:"electrical",t:["Cable voltage drop","افت ولتاژ کیبل","د کیبل د ولټاژ کمښت"],hint:[LB.simpl],
+  f:[{id:"ph",l:["System","سیستم","سیستم"],t:"s",o:[["1",["Single-phase / DC","یک‌فاز / DC","یو فاز / DC"]],["3",["Three-phase","سه‌فاز","درې فاز"]]],d:"1"},
+     {id:"mat",l:["Conductor","هادی","هادي"],t:"s",o:[["cu",["Copper","مس","مس"]],["al",["Aluminium","المونیم","المونیم"]]],d:"cu"},
+     {id:"v",l:["System voltage","ولتاژ سیستم","د سیستم ولټاژ"],u:"V",d:"230"},{id:"len",l:["Cable length (one way)","طول کیبل (یک طرفه)","د کیبل اوږدوالی (یو طرف)"],u:"m",d:"30"},
+     {id:"a",l:LB.I,u:"A",d:"16"},{id:"mm",l:["Cable size","سایز کیبل","د کیبل اندازه"],u:"mm²",d:"2.5"}],
+  calc:function(v,raw){var rho=raw.mat==="al"?0.0282:0.0175,k=raw.ph==="3"?Math.sqrt(3):2;
+    var dv=k*v.len*v.a*rho/v.mm,pc=dv/v.v*100;
+    var need=CABLES.filter(function(s){return k*v.len*v.a*rho/s/v.v*100<=3;})[0];
+    var st=pc<=3?["OK (≤ 3%)","مناسب (≤ ۳٪)","سم دی (≤ ۳٪)"]:pc<=5?["Acceptable (3–5%)","قابل قبول (۳–۵٪)","د منلو وړ (۳–۵٪)"]:["Too high (> 5%)","زیاد است (> ۵٪)","ډېر دی (> ۵٪)"];
+    return {rows:[[["Voltage drop","افت ولتاژ","د ولټاژ کمښت"],nf(dv,2)+" V"],[["Drop","افت","کمښت"],nf(pc,2)+" %"],[["Voltage at load","ولتاژ در مصرف‌کننده","په مصرف کې ولټاژ"],nf(v.v-dv,1)+" V"],[["Status","وضعیت","حالت"],tr(st)],[["Size for ≤ 3%","سایز برای ≤ ۳٪","د ≤ ۳٪ لپاره اندازه"],need?need+" mm²":"> 240 mm²"]]};}},
+ battery:{g:"electrical",t:["Battery backup time","مدت پشتیبانی بتری","د بیټرۍ د بیک اپ وخت"],hint:[["Usable depth: about 50% for lead-acid, 80–90% for lithium.","عمق قابل استفاده: حدود ۵۰٪ برای سرب-اسید، ۸۰–۹۰٪ برای لیتیم.","د کارونې ژوروالی: د سربي بیټرۍ لپاره ۵۰٪، د لیتیم لپاره ۸۰–۹۰٪."]],
+  f:[{id:"v",l:["Battery voltage","ولتاژ بتری","د بیټرۍ ولټاژ"],u:"V",d:"12"},{id:"ah",l:["Capacity","ظرفیت","ظرفیت"],u:"Ah",d:"200"},{id:"n",l:["Number of batteries","تعداد بتری","د بیټریو شمېر"],d:"1"},
+     {id:"dod",l:["Usable depth","عمق قابل استفاده","د کارونې ژوروالی"],u:"%",d:"50"},{id:"eff",l:["Inverter efficiency","بازدهی انورتر","د انورټر موثریت"],u:"%",d:"90"},{id:"w",l:["Load","مصرف","مصرف"],u:"W",d:"300"}],
+  calc:function(v){var n=isFinite(v.n)&&v.n>0?v.n:1,wh=v.v*v.ah*n,use=wh*v.dod/100,h=use*v.eff/100/v.w;
+    return {rows:[[["Stored energy","انرژی ذخیره","زېرمه شوې انرژي"],nf(wh,0)+" Wh"],[["Usable energy","انرژی قابل استفاده","د کارونې وړ انرژي"],nf(use,0)+" Wh"],[["Backup time","مدت پشتیبانی","د بیک اپ وخت"],hm(h)]]};}},
+ energy:{g:"electrical",t:["Energy use and cost","مصرف و هزینهٔ برق","د برېښنا مصرف او لګښت"],
+  f:[{id:"w",l:LB.P,u:"W",d:"1000"},{id:"h",l:["Hours per day","ساعت در روز","په ورځ کې ساعتونه"],u:"h",d:"5"},{id:"d",l:["Days","روزها","ورځې"],d:"30"},{id:"pr",l:["Price per kWh (optional)","قیمت هر کیلووات ساعت (اختیاری)","د هر kWh بیه (اختیاري)"]}],
+  calc:function(v){var day=v.w*v.h/1000,tot=day*v.d,rows=[[["Per day","روزانه","ورځنی"],nf(day,3)+" kWh"],[["Total","مجموع","ټول"],nf(tot,2)+" kWh"]];
+    if(isFinite(v.pr))rows.push([["Cost","هزینه","لګښت"],nf(tot*v.pr,2)]);return {rows:rows};}},
+ convert:{g:"converter",t:["Unit converter","تبدیل واحد","د واحدونو بدلول"],
+  f:[{id:"cat",l:["Category","کتگوری","کټګوري"],t:"s",o:Object.keys(UNITS).map(function(k){return [k,UNITS[k].n];}),d:"length",rebuild:1},
+     {id:"val",l:["Value","مقدار","ارزښت"],d:"1"},
+     {id:"from",l:["From","از","له"],t:"s",o:function(v){return UNITS[v.cat||"length"].u.map(function(u){return [u[0],u[0]+" — "+tr(u[2])];});},d:"m"}],
+  calc:function(v,raw){var cat=UNITS[raw.cat]||UNITS.length,from=cat.u.filter(function(u){return u[0]===raw.from;})[0]||cat.u[0],x=v.val;
+    if(!isFinite(x))return {msg:"—"};
+    return {rows:cat.u.map(function(u){var r=raw.cat==="temp"?tempTo(x,from[0],u[0]):x*from[1]/u[1];var a=Math.abs(r);var s=(a!==0&&(a>=1e9||a<1e-6))?r.toExponential(6).replace(/\.?0+e/,"e"):nf(r,6);return [u[2],s+" "+u[0]];})};}},
+ pct:{g:"everyday",t:["Percentage","فیصدی","سلنه"],
+  f:[{id:"h1",t:"h",l:["X% of Y","X فیصد از Y","د Y سلنه X"]},{id:"a1",l:["Percent (X)","فیصد (X)","سلنه (X)"],u:"%",d:"15"},{id:"b1",l:["Of (Y)","از (Y)","له (Y)"],d:"200"},
+     {id:"h2",t:"h",l:["X is what % of Y","X چند فیصد Y است","X د Y څو سلنه ده"]},{id:"a2",l:["Value (X)","مقدار (X)","ارزښت (X)"],d:"30"},{id:"b2",l:["Total (Y)","مجموع (Y)","ټول (Y)"],d:"120"},
+     {id:"h3",t:"h",l:["% change from A to B","تغییر فیصدی از A به B","له A نه B ته د سلنې بدلون"]},{id:"a3",l:["From (A)","از (A)","له (A)"],d:"80"},{id:"b3",l:["To (B)","به (B)","ته (B)"],d:"100"}],
+  calc:function(v){return {rows:[[["X% of Y","X فیصد از Y","د Y سلنه X"],nf(v.a1*v.b1/100,4)],[["X as % of Y","X به فیصد Y","X د Y سلنه"],nf(v.a2/v.b2*100,4)+" %"],[["Change","تغییر","بدلون"],(v.b3>=v.a3?"+":"")+nf((v.b3-v.a3)/Math.abs(v.a3)*100,4)+" %"],[["Difference","تفاوت","توپیر"],nf(v.b3-v.a3,4)]]};}},
+ disc:{g:"everyday",t:["Discount and tax","تخفیف و مالیات","تخفیف او مالیه"],
+  f:[{id:"p",l:["Price","قیمت","بیه"],d:"1000"},{id:"d",l:["Discount","تخفیف","تخفیف"],u:"%",d:"10"},{id:"t",l:["Tax or markup","مالیات یا افزایش","مالیه یا زیاتوالی"],u:"%",d:"0"}],
+  calc:function(v){var d=isFinite(v.d)?v.d:0,t=isFinite(v.t)?v.t:0,off=v.p*d/100,after=v.p-off,tax=after*t/100;
+    return {rows:[[["You save","صرفه‌جویی","سپما"],nf(off,2)],[["After discount","بعد از تخفیف","له تخفیف وروسته"],nf(after,2)],[["Tax / markup","مالیات / افزایش","مالیه / زیاتوالی"],nf(tax,2)],[["Final price","قیمت نهایی","وروستۍ بیه"],nf(after+tax,2)]]};}},
+ split:{g:"everyday",t:["Split an amount","تقسیم مبلغ","د مبلغ وېش"],
+  f:[{id:"tot",l:["Total amount","مبلغ کل","ټول مبلغ"],d:"2500"},{id:"n",l:["People","تعداد اشخاص","د کسانو شمېر"],d:"4"},{id:"x",l:["Extra (service, etc.)","اضافه (خدمات و غیره)","اضافي (خدمت او نور)"],u:"%",d:"0"}],
+  calc:function(v){var n=Math.max(1,Math.round(v.n)),x=isFinite(v.x)?v.x:0,t=v.tot*(1+x/100);
+    return {rows:[[["Total with extra","مجموع با اضافه","له اضافي سره ټول"],nf(t,2)],[["Each person pays","سهم هر نفر","د هر کس برخه"],nf(t/n,2)]]};}},
+ date:{g:"everyday",t:["Date difference","فاصلهٔ تاریخ","د نېټو توپیر"],
+  f:[{id:"d1",l:["Start date","تاریخ شروع","د پیل نېټه"],t:"date"},{id:"d2",l:["End date","تاریخ ختم","د پای نېټه"],t:"date"},{id:"add",l:["Add days to start","افزودن روز به شروع","پیل ته ورځې ورزیاتول"],d:"30"}],
+  calc:function(v,raw){
+    var a=new Date((raw.d1||todayStr())+"T00:00:00Z"),b=new Date((raw.d2||todayStr())+"T00:00:00Z");
+    if(isNaN(a)||isNaN(b))return {msg:"—"};
+    var days=Math.round((b-a)/86400000),s=days<0?-1:1,x=s<0?b:a,y=s<0?a:b;
+    var Y=y.getUTCFullYear()-x.getUTCFullYear(),M=y.getUTCMonth()-x.getUTCMonth(),D=y.getUTCDate()-x.getUTCDate();
+    if(D<0){M--;D+=new Date(Date.UTC(y.getUTCFullYear(),y.getUTCMonth(),0)).getUTCDate();}
+    if(M<0){Y--;M+=12;}
+    var plus=new Date(a.getTime()+(isFinite(v.add)?Math.round(v.add):0)*86400000);
+    return {rows:[[["Days","روز","ورځې"],nf(days,0)],[["Weeks + days","هفته + روز","اونۍ + ورځې"],(s<0?"−":"")+Math.floor(Math.abs(days)/7)+" w "+(Math.abs(days)%7)+" d"],[["Years, months, days","سال، ماه، روز","کال، میاشت، ورځ"],(s<0?"−":"")+Y+" y "+M+" m "+D+" d"],[["Start + days","شروع + روز","پیل + ورځې"],plus.toISOString().slice(0,10)]]};
+  }}
+};
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+var curTool=null;
+function toolRaw(id){var tl=TOOLS[id],st=TV[id]||{},raw={};tl.f.forEach(function(f){if(f.t==="h")return;raw[f.id]=st[f.id]!==undefined?st[f.id]:(f.t==="date"?todayStr():(f.d!==undefined?f.d:""));});return raw;}
+function renderTool(id){
+  var tl=TOOLS[id];if(!tl)return;curTool=id;
+  $("pTitle").textContent=tr(tl.t);
+  var raw=toolRaw(id),h='<div class="tf">';
+  tl.f.forEach(function(f){
+    if(f.show&&!f.show(raw))return;
+    if(f.t==="h"){h+='<h3 class="th">'+esc(tr(f.l))+'</h3>';return;}
+    var lab='<label for="f_'+f.id+'">'+esc(tr(f.l))+'</label>',ctl;
+    if(f.t==="s"){
+      var opts=typeof f.o==="function"?f.o(raw):f.o;
+      if(!opts.some(function(o){return o[0]===raw[f.id];}))raw[f.id]=opts[0][0];
+      ctl='<select id="f_'+f.id+'" data-f="'+f.id+'"'+(f.rebuild?' data-rb="1"':'')+'>'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===raw[f.id]?" selected":"")+'>'+esc(tr(o[1]))+'</option>';}).join("")+'</select>';
+    } else if(f.t==="date"){ctl='<input type="date" id="f_'+f.id+'" data-f="'+f.id+'" value="'+esc(raw[f.id])+'">';}
+    else{ctl='<input id="f_'+f.id+'" data-f="'+f.id+'" '+(f.t==="txt"?'inputmode="text"':'inputmode="decimal"')+' autocomplete="off" value="'+esc(raw[f.id])+'">';}
+    h+='<div class="fr'+(f.t==="txt"?" wide":"")+'">'+lab+'<span class="ctl">'+ctl+(f.u?'<span class="u">'+esc(f.u)+'</span>':'')+'</span></div>';
+  });
+  h+='</div><div class="out" id="tOut" aria-live="polite"></div>';
+  (tl.hint||[]).forEach(function(x){h+='<p class="hint">'+esc(tr(x))+'</p>';});
+  h+='<p class="hint">'+esc(L("copyRow"))+'</p>';
+  $("pBody").innerHTML=h;
+  TV[id]=raw;
+  toolCalc();
+}
+function toolCalc(){
+  var id=curTool,tl=TOOLS[id];if(!tl)return;
+  var raw=TV[id]||{},v={};for(var k in raw)v[k]=pnum(raw[k]);
+  var r;try{r=tl.calc(v,raw);}catch(x){r={msg:"—"};}
+  var h=r.pre||"";
+  if(r.msg)h+='<div class="r"><span>'+esc(tr(r.msg))+'</span></div>';
+  (r.rows||[]).forEach(function(x){h+='<button class="r" data-c="'+esc(x[1])+'"><span>'+esc(tr(x[0]))+'</span><b>'+esc(x[1])+'</b></button>';});
+  var o=$("tOut");if(o)o.innerHTML=h;
+}
+$("pBody").addEventListener("input",function(e){
+  var el=e.target;if(!el.dataset||!el.dataset.f||!curTool)return;
+  TV[curTool][el.dataset.f]=el.value;saveTV();
+  if(el.dataset.rb){var sc=$("pBody").parentNode.scrollTop;renderTool(curTool);$("pBody").parentNode.scrollTop=sc;}else toolCalc();
+});
+$("pBody").addEventListener("click",function(e){
+  var r=e.target.closest(".r[data-c]");if(!r)return;var c=r.dataset.c.replace(/,/g,"");
+  if(NATIVE&&NATIVE.copyText){try{NATIVE.copyText(c);}catch(x){}}else if(navigator.clipboard){navigator.clipboard.writeText(c).catch(function(){});}
+  toast(L("copied")+" · "+c);
+});
+$("pBody").addEventListener("change",function(e){var el=e.target;if(el.tagName==="SELECT"&&!el.dataset.rb&&curTool){TV[curTool][el.dataset.f]=el.value;saveTV();toolCalc();}});
+
+/* themes + on/off */
+var THEMES={
+ green:{body:"#173a2a",hi:"#20503a",lo:"#0c241a",edge:"#08170f",pad1:"#0d241a",pad2:"#102b1f",ib1:"#123222",ib2:"#0b2117",eq1:"#2c6b4c",eq2:"#1d5139",eq3:"#164430",op:"#174d36"},
+ graphite:{body:"#1f2224",hi:"#2c3033",lo:"#121415",edge:"#0a0b0c",pad1:"#141617",pad2:"#191c1e",ib1:"#25292b",ib2:"#16181a",eq1:"#d0582a",eq2:"#b4461d",eq3:"#963813",op:"#b4461d"},
+ navy:{body:"#0f2c4f",hi:"#163d68",lo:"#081a31",edge:"#050f1d",pad1:"#0a1f38",pad2:"#0d2644",ib1:"#123359",ib2:"#0a1e36",eq1:"#1db5a7",eq2:"#139a8d",eq3:"#0d7d72",op:"#0052a3"},
+ maroon:{body:"#3a1519",hi:"#521e24",lo:"#230b0e",edge:"#160608",pad1:"#270d10",pad2:"#2f1014",ib1:"#45191e",ib2:"#290d10",eq1:"#a8352f",eq2:"#8c2722",eq3:"#701c18",op:"#8c2722"},
+ walnut:{body:"#3a2a1a",hi:"#4f3a24",lo:"#22180e",edge:"#150e07",pad1:"#271b10",pad2:"#2e2113",ib1:"#45321f",ib2:"#291d11",eq1:"#c07a2c",eq2:"#a2621d",eq3:"#844e14",op:"#7a4a1a"}
+};
+function applyTheme(){
+  var th=THEMES[S.theme]||THEMES.green,r=document.documentElement.style;
+  for(var k in th){r.setProperty(k==="body"||k==="hi"||k==="lo"||k==="edge"?"--"+(k==="body"?"body":k==="hi"?"body-hi":k==="lo"?"body-lo":"edge"):"--"+k,th[k]);}
+  if(NATIVE&&NATIVE.setStatus){try{NATIVE.setStatus(th.hi);NATIVE.setNav(th.lo);}catch(x){}}
+  var el=$("themes");if(el)Array.prototype.forEach.call(el.children,function(b){b.setAttribute("aria-pressed",b.dataset.v===S.theme?"true":"false");});
+}
+function renderThemes(){
+  var h="";for(var k in THEMES){h+='<button data-v="'+k+'" aria-pressed="'+(S.theme===k)+'"><i style="background:linear-gradient(180deg,'+THEMES[k].hi+','+THEMES[k].body+' 50%,'+THEMES[k].lo+')"></i>'+esc(L("th_"+k))+'</button>';}
+  $("themes").innerHTML=h;
+}
+$("themes").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.theme=b.dataset.v;applyTheme();save();beep();});
+var TOGGLES=[["sci","m_sci"],["eng","m_eng"],["prog","m_prog"],["electrical","electrical"],["converter","converter"],["everyday","everyday"]];
+if(typeof S.off!=="object"||!S.off)S.off={};
+function renderSwList(){
+  var h="";TOGGLES.forEach(function(t){h+='<div class="row"><span>'+esc(L(t[1]))+'</span><button class="sw" role="switch" data-off="'+t[0]+'" aria-checked="'+(!S.off[t[0]])+'" aria-label="'+esc(L(t[1]))+'"></button></div>';});
+  h+='<div class="row"><span class="sub" style="margin:0">'+esc(L("offNote"))+'</span></div>';
+  $("swList").innerHTML=h;
+}
+$("swList").addEventListener("click",function(e){
+  var b=e.target.closest("[data-off]");if(!b)return;var id=b.dataset.off;
+  if(S.off[id])delete S.off[id];else S.off[id]=true;
+  b.setAttribute("aria-checked",S.off[id]?"false":"true");
+  if(S.off[S.mode]){S.mode="pocket";buildPad();}
+  save();beep();
+});
+/* mode sheet */
+function renderModes(){
+  var h='<div class="grp"><h3>'+esc(L("calcs"))+'</h3><div class="tiles">';
+  [["pocket","m_pocket","d_pocket"],["sci","m_sci","d_sci"],["eng","m_eng","d_eng"],["prog","m_prog","d_prog"]].filter(function(m){return !S.off[m[0]];}).forEach(function(m){
+    h+='<button class="tile" data-mode="'+m[0]+'" aria-pressed="'+(S.mode===m[0])+'"><b>'+esc(L(m[1]))+'</b><span>'+esc(L(m[2]))+'</span></button>';
+  });
+  h+='</div></div>';
+  ["electrical","converter","everyday"].filter(function(g){return !S.off[g];}).forEach(function(g){
+    h+='<div class="grp"><h3>'+esc(L(g))+'</h3>';
+    for(var id in TOOLS){if(TOOLS[id].g===g)h+='<button class="link" data-tool="'+id+'">'+esc(tr(TOOLS[id].t))+'</button>';}
+    h+='</div>';
+  });
+  $("modeBody").innerHTML=h;
+}
+$("modeBody").addEventListener("click",function(e){
+  var t=e.target.closest("[data-mode]");
+  if(t){S.mode=t.dataset.mode;save(true);buildPad();beep();back();return;}
+  var tl=e.target.closest("[data-tool]");if(tl)go("tool/"+tl.dataset.tool);
+});
+
+/* ---------------- history ---------------- */
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
+function renderHist(){
+  var el=$("hList");
+  if(!H.length){el.innerHTML='<div class="empty">'+esc(L("noHist"))+'</div>';return;}
+  var out="";for(var i=H.length-1;i>=0;i--){out+='<button class="hrow" data-i="'+i+'"><div class="e">'+esc(H[i].e)+'</div><div class="r">'+esc(H[i].r)+'</div></button>';}
+  el.innerHTML=out;
+}
+$("hList").addEventListener("click",function(e){
+  var b=e.target.closest(".hrow");if(!b)return;var it=H[+b.dataset.i];if(!it)return;
+  var hv=(it.v!==undefined&&isFinite(it.v))?it.v:parseFloat(it.r);
+  if(S.mode==="pocket"){C.cur=fmt(hv)||it.r;C.fresh=true;C.err=false;draw();}
+  else if(S.mode==="prog"){P.t=[{n:hv|0}];P.just=false;P.err=false;drawMode();}
+  else{E.t=[fmtS(hv)||"0"];E.just=false;E.err=false;sciPreview();drawMode();}
+  save();beep();back();
+});
+$("hClear").addEventListener("click",function(){
+  if(!H.length)return;var old=H.slice();H=[];renderHist();save(true);
+  toast(L("cleared"),L("undo"),function(){H=old;renderHist();save(true);});
+});
+$("hShare").addEventListener("click",function(){
+  if(!H.length){toast(L("nothing"));return;}
+  var txt=H.slice(-50).map(function(x){return x.e+" "+x.r;}).join("\n")+"\n— Pocket Calculator";
+  if(NATIVE&&NATIVE.shareText){try{NATIVE.shareText(txt);}catch(e){}}
+  else if(navigator.share){navigator.share({text:txt}).catch(function(){});}
+});
+
+/* ---------------- settings ---------------- */
+function L(k){return (T[S.lang]&&T[S.lang][k])||T.en[k]||k;}
+function applyLang(){
+  var rtl=S.lang!=="en";
+  document.documentElement.lang=S.lang;document.documentElement.dir=rtl?"rtl":"ltr";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"),function(el){el.textContent=L(el.dataset.t);});
+  $("bHist").setAttribute("aria-label",L("history"));$("bSet").setAttribute("aria-label",L("settings"));
+  $("bMode").setAttribute("aria-label",L("modes"));renderThemes();renderSwList();
+  renderHist();if(open==="page"||open==="mode")route();
+}
+function seg(id,key,after){
+  var el=$(id);
+  function sync(){Array.prototype.forEach.call(el.children,function(b){b.setAttribute("aria-pressed",b.dataset.v===S[key]?"true":"false");});}
+  el.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;sync();save();if(after)after();});
+  sync();
+}
+function sw(id,key,after){
+  var el=$(id);function sync(){el.setAttribute("aria-checked",S[key]?"true":"false");}
+  el.addEventListener("click",function(){S[key]=!S[key];sync();save();if(after)after();});sync();
+}
+seg("segLang","lang",applyLang);
+seg("segTone","tone",function(){var was=S.sound;S.sound=true;beep();S.sound=was;});
+sw("swSound","sound",function(){if(S.sound)beep();});
+sw("swHap","hap",function(){if(S.hap)haptic();});
+var rv=$("rVol");rv.value=S.vol;
+rv.addEventListener("input",function(){S.vol=+rv.value;save();});
+rv.addEventListener("change",function(){beep();});
+$("ver").textContent=VERSION;
+
+/* boot */
+if(S.off[S.mode])S.mode="pocket";
+applyTheme();applyLang();buildPad();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){fit(disp.textContent.replace(/\./g,"").length);});}
+if(location.hash){history.replaceState(null,"",location.pathname);}
+route();
+if(!S.seen){S.seen=true;save();setTimeout(function(){toast(L("modeTip"),"OK",function(){});},1200);}
+document.addEventListener("pointerdown",function(){ctx();},{once:true,capture:true});
+})();
+</script>
+</body>
+</html>
